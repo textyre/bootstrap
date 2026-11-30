@@ -1,0 +1,77 @@
+---
+# The marker records which artifact is deployed, and is written last.
+
+- name: Check the marker and the program
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    get_checksum: false
+  loop: ["{{ openstrap_bar_artifact_marker }}", "{{ openstrap_bar_program }}"]
+  register: _openstrap_bar_deployed
+
+- name: Read which artifact is deployed
+  ansible.builtin.slurp:
+    src: "{{ openstrap_bar_artifact_marker }}"
+  register: _openstrap_bar_marker
+  when: _openstrap_bar_deployed.results[0].stat.exists
+
+- name: Deploy openstrap-bar {{ openstrap_bar_version }}
+  when:
+    - not ansible_check_mode
+    - not _openstrap_bar_deployed.results[1].stat.exists
+      or (_openstrap_bar_marker.content | default('') | b64decode | trim) != openstrap_bar_artifact_checksum
+  vars:
+    _openstrap_bar_archive: "{{ _openstrap_bar_work.path }}/{{ openstrap_bar_artifact_url | basename }}"
+  block:
+    # Only root can enter it, so nobody else can hold the archive open between its check and its use.
+    - name: Create a download directory only root can enter
+      ansible.builtin.tempfile:
+        state: directory
+        path: "{{ openstrap_bar_download_root }}"
+        prefix: openstrap-bar-
+      register: _openstrap_bar_work
+
+    - name: Download the artifact
+      ansible.builtin.get_url:
+        url: "{{ openstrap_bar_artifact_url }}"
+        dest: "{{ _openstrap_bar_archive }}"
+        checksum: "{{ openstrap_bar_artifact_checksum }}"
+        mode: "0600"
+
+    - name: Unpack the artifact
+      ansible.builtin.unarchive:
+        src: "{{ _openstrap_bar_archive }}"
+        dest: "{{ _openstrap_bar_work.path }}"
+        include: ["{{ openstrap_bar_artifact_member }}"]
+        remote_src: true
+
+    - name: Install the program
+      ansible.builtin.copy:
+        src: "{{ _openstrap_bar_work.path }}/{{ openstrap_bar_artifact_member }}"
+        dest: "{{ openstrap_bar_program }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Create the directory of the marker
+      ansible.builtin.file:
+        path: "{{ openstrap_bar_artifact_marker | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Record which artifact is deployed
+      ansible.builtin.copy:
+        dest: "{{ openstrap_bar_artifact_marker }}"
+        content: "{{ openstrap_bar_artifact_checksum }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+  always:
+    - name: Remove the download directory
+      ansible.builtin.file:
+        path: "{{ _openstrap_bar_work.path }}"
+        state: absent
+      when: _openstrap_bar_work.path is defined

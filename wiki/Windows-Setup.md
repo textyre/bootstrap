@@ -25,7 +25,7 @@ openstrap run --local --host-port 2251
 
 CLI создаёт `bootstrap-target` из `arch-base/base-2026-11` и `ansible-control` из Ubuntu 24.04 cloud image. Target получает host SSH port `2251`, controller — `2252`. Обе VM запускаются без окна. Общая сеть `bootstrap` соединяет target `172.28.51.10:22` и Docker host `172.28.51.11`.
 
-Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; каждый запуск скачивает образ и перезапускает service, если тег указывает на новый. Локальные edits требуют публикации образа: push ветки публикует `branch-<branch>`, он выбирается через `BOOTSTRAP_IMAGE_TAG`.
+Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; каждый запуск скачивает образ и перезапускает service, если тег указывает на новый. Локальные edits требуют публикации образа: push ветки публикует `branch-<branch>` (`/` в имени записывается как `_2f`), он выбирается через `BOOTSTRAP_IMAGE_TAG`.
 
 ## Просмотр состояния
 

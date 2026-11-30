@@ -24,11 +24,22 @@
       {{
         ['/usr/bin/chezmoi', '--force', '--no-tty', 'init',
          '--promptChoice', 'Choose color theme=' ~ chezmoi_theme_name]
-        + (['--branch', chezmoi_repo_ref] if chezmoi_repo_ref | length > 0 else [])
-        + [chezmoi_repo_url]
+        + ['--branch', chezmoi_repo_ref, chezmoi_repo_url]
       }}
     chdir: "{{ _chezmoi_target_home }}"
     creates: "{{ _chezmoi_target_home }}/.config/chezmoi/chezmoi.toml"
+
+# init clones once; later runs would apply that old clone. Local changes in it stop the run.
+# In check mode init may not have cloned it yet.
+- name: Bring the dotfiles clone to the configured ref
+  become: true
+  become_user: "{{ target_user }}"
+  ansible.builtin.git:
+    repo: "{{ chezmoi_repo_url }}"
+    dest: "{{ _chezmoi_target_home }}/{{ chezmoi_source_dir }}"
+    version: "{{ chezmoi_repo_ref }}"
+    force: false
+  when: not ansible_check_mode
 
 - name: Configure dotfiles theme
   become: true

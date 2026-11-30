@@ -2,7 +2,7 @@
 - name: Verify chezmoi contract
   hosts: all
   become: true
-  gather_facts: false
+  gather_facts: true
   tasks:
     - name: Read deployed test file
       ansible.builtin.slurp:
@@ -43,3 +43,30 @@
           - item.stat.gr_name == "testuser"
           - item.stat.mode == item.item.mode
       loop: "{{ _chezmoi_xdg_dirs.results }}"
+
+    - name: Commit a change to the test source repository
+      become: true
+      become_user: testuser
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          echo chezmoi-update-test > dot_chezmoi_test_marker
+          git commit -qam "Molecule update"
+        chdir: /opt/dotfiles
+      changed_when: true
+
+    - name: Apply the dotfiles again
+      ansible.builtin.include_role:
+        name: chezmoi
+      vars:
+        target_user: testuser
+        chezmoi_repo_url: file:///opt/dotfiles
+
+    - name: Read the test file after the update
+      ansible.builtin.slurp:
+        src: /home/testuser/.chezmoi_test_marker
+      register: _chezmoi_updated_marker
+
+    - name: Require the updated source content
+      ansible.builtin.assert:
+        that: _chezmoi_updated_marker.content | b64decode == "chezmoi-update-test\n"

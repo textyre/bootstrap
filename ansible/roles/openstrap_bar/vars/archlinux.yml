@@ -1,0 +1,4 @@
+---
+openstrap_bar_program: /usr/bin/openstrap-bar
+# The file of the artifact that is installed.
+openstrap_bar_artifact_member: usr/bin/openstrap-bar

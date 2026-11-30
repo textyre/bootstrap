@@ -1,0 +1,36 @@
+---
+# OpenStrap Bar from its release, which is built for one distribution: tasks/<os>/.
+
+- name: Assert that the operating system is supported
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] in _openstrap_bar_supported_os
+    fail_msg: "OS family '{{ ansible_facts['os_family'] }}' is not supported: {{ _openstrap_bar_supported_os | join(', ') }}."
+    quiet: true
+  tags: [openstrap_bar, desktop]
+
+- name: Include the OS-specific tasks
+  ansible.builtin.include_tasks: "{{ item }}"
+  with_first_found:
+    - files: ["{{ role_path }}/tasks/{{ ansible_facts['os_family'] | lower }}/main.yml"]
+      skip: true
+  when: openstrap_bar_enabled | bool
+  tags: [openstrap_bar, desktop]
+
+- name: Record the OpenStrap Bar phase
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_phase.yml
+  vars:
+    common_rpt_fact: "_openstrap_bar_phases"
+    common_rpt_phase: "Deploy"
+    common_rpt_detail: "{{ openstrap_bar_version if openstrap_bar_enabled | bool else 'disabled' }}"
+  tags: [openstrap_bar, report]
+
+- name: Render the OpenStrap Bar execution report
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_render.yml
+  vars:
+    common_rpt_fact: "_openstrap_bar_phases"
+    common_rpt_title: "openstrap_bar"
+  tags: [openstrap_bar, report]
