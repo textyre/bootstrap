@@ -33,8 +33,7 @@
     - {name: outside, reason: "outside: etc/yay-test"}
     - {name: dotdot, reason: "unpack: "}
     - {name: slash-link, reason: "outside: etc/profile.d/x.sh"}
-    # bsdtar puts a directory in the link's place, so nothing is written through it.
-    - {name: through-link}
+    - {name: through-link, reason: "unpack: "}
     - {name: hardlink, reason: "hardlink: usr/share/yay-test/hard"}
     - {name: fifo, reason: "type: usr/share/yay-test/fifo"}
     - {name: setuid, reason: "setuid: usr/share/yay-test/file"}
