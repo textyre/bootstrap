@@ -1,0 +1,25 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Prepare Arch
+      when: ansible_facts['os_family'] == 'Archlinux'
+      block:
+        # A package installed without the system's upgrade may not run or build.
+        - name: Upgrade Arch
+          community.general.pacman:
+            update_cache: true
+            upgrade: true
+
+        - name: Install what other roles give this one
+          community.general.pacman:
+            name: [base-devel, git]
+            state: present
+
+        - name: Install a kernel into the container, which has none
+          community.general.pacman:
+            name: [linux-lts, linux-lts-headers]
+            state: present
+          when: ansible_facts['virtualization_type'] in ['docker', 'container', 'podman']

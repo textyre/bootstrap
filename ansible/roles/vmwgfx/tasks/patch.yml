@@ -1,0 +1,46 @@
+---
+- name: Copy the fixes
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ _vmwgfx_work.path }}/{{ item }}"
+    mode: "0644"
+  loop: "{{ vmwgfx_patches }}"
+
+# `git apply --check` answers 1 when the patch does not apply.
+- name: Check whether the kernel still lacks each fix
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vmwgfx_src }}", apply, --check, "{{ _vmwgfx_work.path }}/{{ item }}"]
+  loop: "{{ vmwgfx_patches }}"
+  register: _vmwgfx_forward
+  changed_when: false
+  failed_when: _vmwgfx_forward.rc not in [0, 1]
+
+- name: Set which fixes the kernel lacks
+  ansible.builtin.set_fact:
+    _vmwgfx_missing: "{{ _vmwgfx_forward.results | selectattr('rc', 'eq', 0) | map(attribute='item') | list }}"
+
+# Neither direction applies on a kernel older than the regression: there is nothing to fix.
+- name: Check which of the other fixes the kernel carries
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vmwgfx_src }}", apply, -R, --check, "{{ _vmwgfx_work.path }}/{{ item }}"]
+  loop: "{{ vmwgfx_patches | difference(_vmwgfx_missing) }}"
+  register: _vmwgfx_reverse
+  changed_when: false
+  failed_when: _vmwgfx_reverse.rc not in [0, 1]
+
+- name: Apply the fixes the kernel lacks
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vmwgfx_src }}", apply, "{{ _vmwgfx_work.path }}/{{ item }}"]
+  loop: "{{ _vmwgfx_missing }}"
+  register: _vmwgfx_apply
+  changed_when: true
+  failed_when: _vmwgfx_apply.rc != 0
+
+- name: Report the fixes
+  ansible.builtin.debug:
+    msg: >-
+      vmwgfx for {{ vmwgfx_kernel }}:
+      {{ 'built with ' ~ (_vmwgfx_missing | join(', ')) if _vmwgfx_missing | length > 0
+         else ('the kernel already carries the fixes'
+               if _vmwgfx_reverse.results | rejectattr('rc', 'eq', 0) | list | length == 0
+               else 'the fixes do not apply to this kernel') }}.

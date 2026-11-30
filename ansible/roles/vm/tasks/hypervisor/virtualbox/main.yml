@@ -56,14 +56,6 @@
   ansible.builtin.include_tasks:
     file: hypervisor/virtualbox/configure/greeter-gpu.yml
 
-- name: "VirtualBox: Configure the vmwgfx hardware cursor"
-  ansible.builtin.include_tasks:
-    file: hypervisor/virtualbox/configure/vmwgfx/main.yml
-  when:
-    - vm_vbox_vmwgfx_cursor_fix | bool
-    - vm_vbox_vmwgfx_kernel_pattern is defined
-    - ansible_facts['kernel'] is match(vm_vbox_vmwgfx_kernel_pattern)
-
 # ---- Phase 4: Start guest service ----
 
 - name: "VirtualBox: Start guest service"

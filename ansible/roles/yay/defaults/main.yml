@@ -15,8 +15,8 @@ yay_manage_aur_packages: true
 # Ref: https://github.com/kewlfft/ansible-aur#create-the-aur_builder-user
 yay_builder_user: "aur_builder"
 
-# Builds AUR packages for build-aur-package.yml: no sudo, so code a build downloads cannot reach
-# root through pacman. root installs what it built.
+# Builds AUR packages for build-aur-package.yml, without sudo. Root checks and installs the result;
+# what that leaves open is in README.md.
 yay_aur_build_user: "aur_build"
 
 # Имя файла в /etc/sudoers.d/ для NOPASSWD pacman
@@ -36,6 +36,9 @@ yay_packages_official: []
 
 # Removed before yay is reinstalled: a broken yay of the same version would count as installed.
 yay_self_conflicts: [yay]
+yay_self_paths:
+  - usr/bin/yay$
+  - usr/share/(bash-completion|fish|zsh|locale|licenses|man|yay)/
 
 # One AUR package built by tasks/build-aur-package.yml. Other roles pass these.
 yay_aur_build_root: /var/tmp
@@ -44,7 +47,11 @@ yay_aur_build_pkgbuild_edits: []    # [{name, regexp, replace}]; each must chang
 yay_aur_build_wrapper: []           # command that runs makepkg, e.g. nvm-exec
 yay_aur_build_makepkg_args: []
 yay_aur_build_environment: {}
+yay_aur_build_paths: []             # regular expressions: the only files the package may hold
 yay_aur_build_conflicts: []         # removed once the package is built, before it is installed
 yay_aur_build_pacman_args: ""
 # Where Arch's perl tools (pod2man) are; makepkg's builds need them.
 yay_build_path: /usr/bin/core_perl:/usr/bin/vendor_perl:/usr/bin/site_perl
+
+# The checked copy of the package that is being installed.
+_yay_aur_build_copy: "{{ _yay_aur_build_checked.path }}/{{ _yay_aur_build_package.files[0].path | basename }}"

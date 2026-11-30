@@ -1,6 +1,13 @@
 ---
 - name: Build and install nody-greeter with Node {{ greeter_nody_build_node }}
   block:
+    # public: its defaults name the build user.
+    - name: Set up the AUR build user
+      ansible.builtin.include_role:
+        name: yay
+        tasks_from: setup-aur-builder.yml
+        public: true
+
     - name: Install the libraries nody-greeter is built against
       ansible.builtin.package:
         name: "{{ greeter_nody_build_packages }}"
@@ -32,6 +39,7 @@
         yay_aur_build_environment:
           NODE_VERSION: "{{ greeter_nody_build_node }}"
         yay_aur_build_makepkg_args: [--nodeps]
+        yay_aur_build_paths: "{{ greeter_nody_package_paths }}"
         yay_aur_build_pacman_args: "--overwrite {{ greeter_nody_config }}"
 
     - name: Have the artifact put its own configuration back

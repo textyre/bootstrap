@@ -1,8 +1,0 @@
----
-- name: "VirtualBox: Build vmwgfx against the running kernel"
-  ansible.builtin.command:
-    argv: [make, -C, "{{ _vm_vmwgfx_modules }}/build", "M={{ _vm_vmwgfx_src }}/{{ vm_vbox_vmwgfx_source_dir }}",
-           modules, "-j{{ ansible_facts['processor_vcpus'] | default(2) }}"]
-  register: _vm_vmwgfx_make
-  changed_when: true
-  failed_when: _vm_vmwgfx_make.rc != 0

@@ -1,0 +1,15 @@
+---
+# A container runs the host's kernel; the role builds for the one installed in it.
+- name: Find the container's kernel
+  ansible.builtin.find:
+    paths: /usr/lib/modules
+    file_type: directory
+    patterns: "*-lts"
+  register: _vmwgfx_test_kernels
+
+- name: Build for the container's kernel
+  ansible.builtin.set_fact:
+    vmwgfx_kernel: "{{ _vmwgfx_test_kernels.files[0].path | basename }}"
+  when:
+    - _vmwgfx_test_container | bool
+    - ansible_facts['os_family'] == 'Archlinux'

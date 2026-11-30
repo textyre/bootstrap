@@ -1,0 +1,20 @@
+---
+- name: Assert that the operating system is supported
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] in _vmwgfx_supported_os
+    fail_msg: "OS family '{{ ansible_facts['os_family'] }}' is not supported: {{ _vmwgfx_supported_os | join(', ') }}."
+    quiet: true
+
+- name: Load the OS-specific variables
+  ansible.builtin.include_vars: "{{ item }}"
+  with_first_found:
+    - files: ["{{ role_path }}/vars/{{ ansible_facts['os_family'] | lower }}.yml"]
+      skip: true
+
+- name: Decide whether the fix is for this machine
+  ansible.builtin.set_fact:
+    _vmwgfx_applies: >-
+      {{ vmwgfx_enabled | bool
+         and ansible_facts['virtualization_type'] in vmwgfx_virtualization_types
+         and ansible_facts['virtualization_role'] == 'guest'
+         and vmwgfx_kernel is match(vmwgfx_kernel_pattern) }}

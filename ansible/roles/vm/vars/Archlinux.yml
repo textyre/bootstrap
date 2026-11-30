@@ -25,13 +25,5 @@ vm_vbox_lts_kernel_support: true
 vm_vbox_kernel_header_packages:
   - "{{ 'linux-lts-headers' if '-lts' in ansible_kernel else 'linux-headers' }}"
 
-# Kernels vmwgfx is rebuilt for: linux (7.3.6-arch1-1) and linux-lts (6.18.65-1-lts), whose vmwgfx is
-# the stable tag's. Not linux-zen or linux-hardened, for which the role installs no headers.
-vm_vbox_vmwgfx_kernel_pattern: '[0-9.]+-(arch[0-9]+-[0-9]+|[0-9]+-lts)$'
-# Run after the module changes, so the next boot loads it.
-vm_vbox_vmwgfx_refresh_commands:
-  - [depmod, -a, "{{ ansible_facts['kernel'] }}"]
-  - [mkinitcpio, -P]
-
 vm_vbox_lightdm_resize_packages:
   - xdotool

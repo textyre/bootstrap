@@ -54,6 +54,7 @@
     yay_aur_build_name: yay
     yay_aur_build_url: "{{ yay_source_url }}"
     yay_aur_build_conflicts: "{{ yay_self_conflicts }}"
+    yay_aur_build_paths: "{{ yay_self_paths }}"
   when: >-
     yay_exists.rc != 0 or
     'not found' in (yay_ldd.stdout | default(''))

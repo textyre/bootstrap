@@ -1,0 +1,48 @@
+---
+- name: Create the directory of updated modules
+  ansible.builtin.file:
+    path: "{{ _vmwgfx_updates }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Look at the installed module
+  ansible.builtin.stat:
+    path: "{{ _vmwgfx_installed_file }}"
+  register: _vmwgfx_before
+
+- name: Look at the built module
+  ansible.builtin.stat:
+    path: "{{ _vmwgfx_built_file }}"
+  register: _vmwgfx_built
+  when: _vmwgfx_missing | length > 0
+
+# Before the module changes: a run that stops anywhere after this refreshes the initramfs next time,
+# whether or not the module changes again.
+- name: Note that the initramfs is to be refreshed
+  ansible.builtin.copy:
+    dest: "{{ _vmwgfx_pending }}"
+    content: "{{ _vmwgfx_stamp }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  when: >-
+    (_vmwgfx_before.stat.checksum | default('')) !=
+    (_vmwgfx_built.stat.checksum if _vmwgfx_missing | length > 0 else '')
+
+- name: Install the built module
+  ansible.builtin.copy:
+    src: "{{ _vmwgfx_built_file }}"
+    dest: "{{ _vmwgfx_installed_file }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  when: _vmwgfx_missing | length > 0
+
+- name: Remove the build the kernel does not need
+  ansible.builtin.file:
+    path: "{{ _vmwgfx_installed_file }}"
+    state: absent
+  when: _vmwgfx_missing | length == 0

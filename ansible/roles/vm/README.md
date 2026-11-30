@@ -59,30 +59,12 @@ Flow:
 7. Configure a LightDM XRandR resize hook for VirtualBox VMSVGA display hints.
 8. Configure time-sync policy for the active init system.
 8a. Run the LightDM greeter on the VMSVGA GPU (`vm_vbox_greeter_gpu`).
-8b. On Arch, build `vmwgfx` with the hardware-cursor fix while the running kernel lacks it
-   (see [vmwgfx hardware cursor](#vmwgfx-hardware-cursor)).
 9. Start `vboxadd-service`.
 10. Verify `vboxguest` and `vboxsf`; report optional `vboxvideo`.
 10. Report version when `vm_vbox_version_check` is enabled.
 
 ISO install cleanup lives in the ISO install flow. If ISO install fails, rescue
 collects diagnostics and the role fails; there is no package-manager fallback.
-
-### vmwgfx hardware cursor
-
-Linux vmwgfx since commit `d5ed8749168a` (Linux 7.2) rejects every cursor image on a
-VMSVGA device without cursor-MOB support, such as VirtualBox before 7.2.8: the kernel log
-shows `Cursor dimensions (64, 64) exceed device max 0`, and Xorg draws a software cursor
-into each frame. Mainline commit `6baeb251d709` (Linux 7.4) fixes it.
-
-While the running kernel lacks that fix, the role builds `vmwgfx` from the kernel's stable
-tag (`7.3.6-arch1-1` -> `v7.3.6`) with the patch in `files/vmwgfx/`, installs it as
-`/usr/lib/modules/<kernel>/updates/vmwgfx.ko`, records the build in `vmwgfx.bootstrap` next
-to it, runs `depmod` and `mkinitcpio -P`, and writes `/run/reboot-required`: `site.yml` ends with the
-`reboot_boundary` role, which reboots, and the new module is loaded.
-When the kernel already carries the fix, the patch only applies in reverse and the role
-removes its module; a kernel the patch applies to in neither direction is left as it is. Only the
-kernels of `vm_vbox_vmwgfx_kernel_pattern` are rebuilt. Each new kernel gets its own build on the next run.
 
 ### VMware
 
@@ -208,7 +190,6 @@ Variables in `defaults/main.yml` are the supported external role contract.
 | `vm_vbox_version_check` | `true` | Detect and enforce VirtualBox host/guest Guest Additions version alignment |
 | `vm_vbox_greeter_gpu` | `true` | Run the LightDM greeter `vm_vbox_greeter_name` on the VMSVGA GPU |
 | `vm_vbox_greeter_name` | `nody-greeter` | Greeter the GPU wrapper is for |
-| `vm_vbox_vmwgfx_cursor_fix` | `true` | On Arch, build `vmwgfx` with the hardware-cursor fix while the running kernel lacks it |
 | `vm_vmware_version_report` | `true` | Report VMware Tools version |
 | `vm_hyperv_version_report` | `true` | Report Hyper-V VMBus kernel metadata |
 | `vm_kvm_version_report` | `true` | Report QEMU Guest Agent version |

@@ -1,0 +1,15 @@
+---
+- name: Check for a recorded build
+  ansible.builtin.stat:
+    path: "{{ _vmwgfx_record }}"
+  register: _vmwgfx_record_stat
+
+- name: Read the recorded build
+  ansible.builtin.slurp:
+    src: "{{ _vmwgfx_record }}"
+  register: _vmwgfx_record_file
+  when: _vmwgfx_record_stat.stat.exists
+
+- name: Set the recorded build
+  ansible.builtin.set_fact:
+    _vmwgfx_recorded: "{{ _vmwgfx_record_file.content | default('') | b64decode | trim }}"

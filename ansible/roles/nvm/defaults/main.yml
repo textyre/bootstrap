@@ -9,7 +9,7 @@ nvm_node_dist_url: "https://nodejs.org/dist"
 nvm_node_index_url: "{{ nvm_node_dist_url }}/index.tab"
 nvm_default_node: true            # make that Node the user's default
 nvm_global_packages: [pnpm]       # npm packages installed into that Node
-# The same Node version, owned by root, for programs that run outside the user's shell and ask for
+# A Node of its own version, owned by root, for programs that run outside the user's shell and ask for
 # `/usr/bin/env node` (the ctOS greeter helper, which LightDM runs as root).
 nvm_root_node: true
 # Its version and sha256 are pinned: SHASUMS256.txt of that release, its signature checked against

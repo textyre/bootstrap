@@ -106,5 +106,5 @@ password-required sudo, mode mounts и отсутствие credentials в ARA.
 `user`, `ssh_keys`, `teleport`, `ssh`, `fail2ban`, `git`, `shell`, `docker`,
 `firewall`, `caddy`, `vaultwarden`, `xorg`, `greeter`, `lightdm`, `zen_browser`,
 `chezmoi`. Перед ролями идёт `playbooks/tasks/preflight.yml`: `python_bootstrap`, facts и возраст пароля владельца.
-`site.yml` выполняет `prepare_system.yml`, роль `reboot_boundary` и `workstation.yml`;
+`site.yml` выполняет `prepare_system.yml`, роль `reboot_boundary`, `workstation.yml` и `vmwgfx.yml`;
 `mirrors-update.yml` остаётся отдельным playbook.

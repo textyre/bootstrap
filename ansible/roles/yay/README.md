@@ -112,3 +112,9 @@ always removes the build directory. The caller decides whether a build is needed
 `yay_aur_build_name`, `yay_aur_build_url` and, where needed, `yay_aur_build_ref`,
 `yay_aur_build_pkgbuild_edits`, `yay_aur_build_wrapper`, `yay_aur_build_makepkg_args`,
 `yay_aur_build_environment`, `yay_aur_build_conflicts` and `yay_aur_build_pacman_args`.
+
+Before root installs the package it checks a copy the build user cannot change: no install script, no
+file outside `yay_aur_build_paths`, nothing setuid, setgid or not root's, and the expected name.
+
+What stays open: the files it may install are still built from code downloaded by the build (npm and
+cargo dependencies). Whoever runs such a program runs that code; root does not run it here.

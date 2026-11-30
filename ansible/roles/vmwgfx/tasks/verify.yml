@@ -1,0 +1,30 @@
+---
+- name: Look for an unfinished refresh
+  ansible.builtin.stat:
+    path: "{{ _vmwgfx_pending }}"
+  register: _vmwgfx_verify_pending
+
+- name: Read the recorded build
+  ansible.builtin.slurp:
+    src: "{{ _vmwgfx_record }}"
+  register: _vmwgfx_verify_record
+
+- name: Look for the installed module
+  ansible.builtin.stat:
+    path: "{{ _vmwgfx_installed_file }}"
+  register: _vmwgfx_verify_file
+
+- name: Read which file modprobe would load
+  ansible.builtin.command:
+    argv: [modinfo, -k, "{{ vmwgfx_kernel }}", -n, "{{ vmwgfx_module }}"]
+  register: _vmwgfx_verify_path
+  changed_when: false
+  failed_when: _vmwgfx_verify_path.rc != 0
+
+- name: Assert that the build is completely in place
+  ansible.builtin.assert:
+    that:
+      - not _vmwgfx_verify_pending.stat.exists
+      - _vmwgfx_verify_record.content | b64decode | trim == _vmwgfx_stamp
+      - not _vmwgfx_verify_file.stat.exists or _vmwgfx_verify_path.stdout | regex_replace('^/lib/', '/usr/lib/') == _vmwgfx_installed_file
+    quiet: true

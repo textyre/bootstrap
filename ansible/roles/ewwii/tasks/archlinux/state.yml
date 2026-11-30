@@ -1,5 +1,7 @@
 ---
-# ansible_facts['packages'] is gathered once a play; a role that installs a package refreshes it.
+# Gathered here only when no role before did (system_update and gpu_drivers do). The list may be older
+# than what roles installed since; this package is changed only by build-aur-package.yml, which
+# gathers it again.
 - name: Read the installed packages
   ansible.builtin.package_facts:
     manager: pacman

@@ -165,6 +165,7 @@ jobs:
             test -d roles/common/tasks
             test -f playbooks/site.yml
             test -f playbooks/prepare_system.yml
+            test -f playbooks/vmwgfx.yml
             test -f inventory/host_vars/bootstrap-target/system.yml
             test ! -e inventory/group_vars/all/vault.yml
             test ! -e vault-pass.sh

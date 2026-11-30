@@ -52,6 +52,10 @@ jobs:
         working-directory: ansible
         run: ansible-playbook playbooks/prepare_system.yml --syntax-check
 
+      - name: Syntax check - vmwgfx playbook
+        working-directory: ansible
+        run: ansible-playbook playbooks/vmwgfx.yml --syntax-check
+
       - name: Syntax check - mirrors playbook
         working-directory: ansible
         run: ansible-playbook playbooks/mirrors-update.yml --syntax-check

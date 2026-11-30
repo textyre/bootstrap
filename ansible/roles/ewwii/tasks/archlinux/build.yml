@@ -14,6 +14,7 @@
     yay_aur_build_url: "{{ ewwii_aur_url }}"
     yay_aur_build_ref: "{{ ewwii_aur_ref }}"
     yay_aur_build_conflicts: "{{ ewwii_conflicts }}"
+    yay_aur_build_paths: "{{ ewwii_package_paths }}"
     yay_aur_build_pkgbuild_edits:
       - name: pkgver() that needs no tag
         regexp: '(?ms)^pkgver\(\) \{.*?^\}$'

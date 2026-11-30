@@ -1,5 +1,6 @@
 ---
-# One AUR package: clone and build as yay_aur_build_user, which has no sudo; root installs it. Other roles include it:
+# One AUR package: clone and build as yay_aur_build_user, which has no sudo; root checks what the
+# package holds and installs it. Other roles include it:
 #   include_role: { name: yay, tasks_from: build-aur-package.yml }
 # The caller decides whether a build is needed and passes yay_aur_build_*.
 
@@ -28,6 +29,8 @@
         path: "{{ _yay_aur_build_dir.path }}/{{ yay_aur_build_name }}/PKGBUILD"
         regexp: "{{ item.regexp }}"
         replace: "{{ item.replace }}"
+      become: true
+      become_user: "{{ yay_aur_build_user }}"
       loop: "{{ yay_aur_build_pkgbuild_edits }}"
       loop_control:
         label: "{{ item.name }}"
@@ -62,18 +65,8 @@
           {{ yay_aur_build_name }} in {{ _yay_aur_build_dir.path }}, expected 1.
         success_msg: "Built {{ _yay_aur_build_package.files[0].path | default('') | basename }}"
 
-    # Only now that the replacement is built.
-    - name: Remove the packages {{ yay_aur_build_name }} replaces
-      community.general.pacman:
-        name: "{{ yay_aur_build_conflicts }}"
-        state: absent
-      when: yay_aur_build_conflicts | length > 0
-
-    - name: Install the built {{ yay_aur_build_name }}
-      community.general.pacman:
-        name: "{{ _yay_aur_build_package.files[0].path }}"
-        state: present
-        extra_args: "{{ yay_aur_build_pacman_args }}"
+    - name: Check and install the built {{ yay_aur_build_name }}
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install-aur-package.yml"
 
     - name: Refresh the package facts
       ansible.builtin.package_facts:
@@ -86,3 +79,9 @@
         path: "{{ _yay_aur_build_dir.path }}"
         state: absent
       when: _yay_aur_build_dir.path is defined
+
+    - name: Remove the checked copy of {{ yay_aur_build_name }}
+      ansible.builtin.file:
+        path: "{{ _yay_aur_build_checked.path }}"
+        state: absent
+      when: _yay_aur_build_checked.path is defined

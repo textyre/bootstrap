@@ -1,5 +1,5 @@
 ---
-# ewwii from the head of its branch. Its package and build are the distribution's: tasks/<os>.yml.
+# ewwii from a pinned commit. Its package and build are the distribution's: tasks/<os>.yml.
 
 - name: Assert that the operating system is supported
   ansible.builtin.assert:

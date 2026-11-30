@@ -180,6 +180,20 @@
           This may indicate permission or PATH issues.
       when: _yay_verify_binary.stat.exists
 
+    # ---- aur_build has no sudo ----
+
+    - name: Ask what aur_build may run with sudo
+      ansible.builtin.command:
+        argv: [sudo, -l, -U, "{{ yay_aur_build_user }}"]
+      register: _yay_verify_build_sudo
+      changed_when: false
+      failed_when: false
+
+    - name: Assert that aur_build may run nothing with sudo
+      ansible.builtin.assert:
+        that: "'is not allowed to run sudo' in _yay_verify_build_sudo.stdout ~ _yay_verify_build_sudo.stderr"
+        fail_msg: "{{ yay_aur_build_user }}: {{ _yay_verify_build_sudo.stdout }}"
+
     # ---- summary ----
 
     - name: Show verify results

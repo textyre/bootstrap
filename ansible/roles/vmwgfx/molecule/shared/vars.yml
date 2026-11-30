@@ -1,0 +1,4 @@
+---
+# A test machine is no VirtualBox guest, and a container has no kernel of its own.
+_vmwgfx_test_container: "{{ ansible_facts['virtualization_type'] in ['docker', 'container', 'podman'] }}"
+vmwgfx_virtualization_types: ["{{ ansible_facts['virtualization_type'] }}"]

@@ -1,0 +1,46 @@
+---
+- name: Find out which build is in place
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/state.yml"
+
+# In check mode nothing is fetched or built, so there is nothing to install either.
+- name: Build and install the module
+  when:
+    - _vmwgfx_recorded != _vmwgfx_stamp
+    - not ansible_check_mode
+  block:
+    - name: Check that the build tools are there
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/programs.yml"
+
+    - name: Fetch the kernel's vmwgfx
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/source.yml"
+
+    - name: Apply the fixes the kernel lacks
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/patch.yml"
+
+    - name: Build the module
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/build.yml"
+      when: _vmwgfx_missing | length > 0
+
+    - name: Install or remove the module
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+    - name: Refresh what the next boot loads
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/refresh.yml"
+
+    - name: Record the build
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/record.yml"
+
+  always:
+    - name: Remove the build directory
+      ansible.builtin.file:
+        path: "{{ _vmwgfx_work.path }}"
+        state: absent
+      when: _vmwgfx_work.path is defined
+
+- name: Verify the module
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/verify.yml"
+  when: not ansible_check_mode
+
+- name: Find out whether a reboot is required
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/reboot_required.yml"
+  when: not ansible_check_mode
