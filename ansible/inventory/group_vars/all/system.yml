@@ -84,8 +84,6 @@ ssh_keys_user_key_type: ed25519
 # ============================================================
 
 chezmoi_theme_name: "monochrome"
-# Dotfiles branch with OpenStrap Bar in the i3 autostart (textyre/dotfiles), until it is merged.
-chezmoi_repo_ref: "feature/openstrap-bar"
 
 # ============================================================
 #  git — роль roles/git
