@@ -3,6 +3,7 @@
 #   prepare_system.yml  -> bootloader and full upgrade (system_update)
 #   reboot_boundary     -> a reboot, when the upgrade requires it
 #   workstation.yml     -> the workstation itself
+#   reboot_boundary     -> a reboot, when a role asks for one (vm, after it changed a kernel module)
 
 - name: Prepare system
   ansible.builtin.import_playbook: prepare_system.yml
@@ -17,3 +18,12 @@
 
 - name: Workstation
   ansible.builtin.import_playbook: workstation.yml
+
+# Whatever roles a run is limited to, a reboot they asked for is not skipped.
+- name: Final reboot boundary
+  hosts: workstations
+  become: true
+  gather_facts: false
+  roles:
+    - role: reboot_boundary
+      tags: [always]

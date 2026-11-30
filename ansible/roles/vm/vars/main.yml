@@ -39,6 +39,8 @@ vm_vbox_vmwgfx_patches:
 vm_vbox_vmwgfx_stable_repo: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
 # Keys a stable tag must be signed with (files/vmwgfx/keys/, from kernel.org's pgpkeys.git):
 # Greg Kroah-Hartman's stable release signing key, which signs v7.3.6 and v6.18.65.
+# Asks reboot_boundary (and the distribution's tools) for a reboot; /run goes with the reboot.
+vm_vbox_reboot_request_file: /run/reboot-required
 vm_vbox_vmwgfx_packages: [gnupg]   # verifies the tag; git, gcc and make are the packages role's
 vm_vbox_vmwgfx_tag_keys: [647F28654894E3BD457199BE38DBBDC86092693E.asc]
 vm_vbox_vmwgfx_build_root: /var/tmp

@@ -78,7 +78,8 @@ into each frame. Mainline commit `6baeb251d709` (Linux 7.4) fixes it.
 While the running kernel lacks that fix, the role builds `vmwgfx` from the kernel's stable
 tag (`7.3.6-arch1-1` -> `v7.3.6`) with the patch in `files/vmwgfx/`, installs it as
 `/usr/lib/modules/<kernel>/updates/vmwgfx.ko`, records the build in `vmwgfx.bootstrap` next
-to it, runs `depmod` and `mkinitcpio -P`. The new module is loaded after the next reboot.
+to it, runs `depmod` and `mkinitcpio -P`, and writes `/run/reboot-required`: `site.yml` ends with the
+`reboot_boundary` role, which reboots, and the new module is loaded.
 When the kernel already carries the fix, the patch only applies in reverse and the role
 removes its module; a kernel the patch applies to in neither direction is left as it is. Only the
 kernels of `vm_vbox_vmwgfx_kernel_pattern` are rebuilt. Each new kernel gets its own build on the next run.

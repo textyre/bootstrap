@@ -36,6 +36,17 @@
   failed_when: _vm_vmwgfx_refresh.rc != 0
   when: _vm_vmwgfx_installed is changed or _vm_vmwgfx_removed is changed
 
+# The reboot_boundary role reboots when this file exists; a reboot removes it with /run.
+- name: "VirtualBox: Ask for a reboot that loads the changed vmwgfx"
+  ansible.builtin.copy:
+    dest: "{{ vm_vbox_reboot_request_file }}"
+    content: "vmwgfx {{ _vm_vmwgfx_stamp }}
+"
+    owner: root
+    group: root
+    mode: "0644"
+  when: _vm_vmwgfx_installed is changed or _vm_vmwgfx_removed is changed
+
 # Last: a run that stopped before this point builds again.
 - name: "VirtualBox: Record which vmwgfx build is installed"
   ansible.builtin.copy:
@@ -53,6 +64,6 @@
          else ('the kernel already carries the fixes'
                if (_vm_vmwgfx_reverse.results | rejectattr('rc', 'eq', 0) | list | length == 0)
                else 'the fixes do not apply to this kernel') }}.
-      {{ 'The running module changes after the next reboot.'
+      {{ 'The running module changes after the next reboot; ' ~ vm_vbox_reboot_request_file ~ ' asks for it.'
          if (_vm_vmwgfx_installed is changed or _vm_vmwgfx_removed is changed)
          else 'The running module stays.' }}
