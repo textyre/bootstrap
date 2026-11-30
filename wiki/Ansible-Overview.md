@@ -10,7 +10,7 @@ Windows OpenStrap CLI управляет VirtualBox. Cloud-init загружае
 | `openstrap.config.mjs` | Provider, путь к SSH identity и keychain системного хранилища секретов |
 | `Dockerfile` / GitHub Actions | Готовый GHCR image с системным Ansible, dependencies и `/opt/bootstrap/ansible` |
 | `inventory/openstrap.yml` | Статический SSH inventory с runtime env lookups |
-| `workstation.yml` | Минимальный Python bootstrap, сбор facts и полный набор 31 роли |
+| `workstation.yml` | Минимальный Python bootstrap, сбор facts и полный набор ролей рабочей станции |
 | ARA | История выполнения Ansible в persistent home контейнера |
 
 ## Запуск
@@ -40,7 +40,7 @@ OpenSSH `StrictHostKeyChecking=accept-new` сохраняет первый host 
 
 `reflector` → `package_manager` → `packages` → `timezone` → `locale` → `hostname` → `hostctl` → `vconsole` → `ntp` → `ntp_audit` → `pam_hardening` → `vm` → `gpu_drivers` → `sysctl` → `power_management` → `user` → `ssh_keys` → `teleport` → `ssh` → `fail2ban` → `git` → `shell` → `docker` → `firewall` → `caddy` → `vaultwarden` → `xorg` → `greeter` → `lightdm` → `zen_browser` → `chezmoi`.
 
-Существующие `prepare_system.yml` и `mirrors-update.yml` остаются отдельными playbooks вне стандартного запуска.
+`site.yml` выполняет `prepare_system.yml`, роль `reboot_boundary` и `workstation.yml`; `mirrors-update.yml` остаётся отдельным playbook.
 
 ## Проверки
 

@@ -37,7 +37,30 @@ vm_vbox_guest_service_name: vboxadd-service
 vm_vbox_vmwgfx_patches:
   - 0001-drm-vmwgfx-validate-GB-only-cursor-command-limits.patch
 vm_vbox_vmwgfx_stable_repo: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
-vm_vbox_vmwgfx_build_dir: /var/tmp/bootstrap-vmwgfx
+vm_vbox_vmwgfx_build_root: /var/tmp
+vm_vbox_vmwgfx_source_dir: drivers/gpu/drm/vmwgfx
+vm_vbox_vmwgfx_module: vmwgfx.ko
+_vm_vmwgfx_modules: "/usr/lib/modules/{{ ansible_facts['kernel'] }}"
+_vm_vmwgfx_updates: "{{ _vm_vmwgfx_modules }}/updates"
+_vm_vmwgfx_record: "{{ _vm_vmwgfx_updates }}/vmwgfx.bootstrap"
+_vm_vmwgfx_src: "{{ _vm_vmwgfx_work.path }}/src"
+# 7.3.6-arch1-1 -> v7.3.6; 7.4.0-arch1-1 -> v7.4 (stable tags drop a zero patch level).
+_vm_vmwgfx_tag: "v{{ ansible_facts['kernel'] | regex_replace('-.*$', '') | regex_replace('\\.0$', '') }}"
+_vm_vmwgfx_stamp: "{{ _vm_vmwgfx_tag }} {{ vm_vbox_vmwgfx_patches | join(' ') }}"
+
+# Host version detection (version/detect-host.yml).
+vm_vbox_control: /usr/bin/VBoxControl
+vm_vbox_host_version_property: /VirtualBox/HostInfo/VBoxVer
+vm_vbox_host_version_property_pattern: 'Value:\s*([0-9][0-9.]*)'
+vm_vbox_host_version_log_pattern: 'host-version:\s*([0-9][0-9.]*)'
+
+# Services an ISO replacement stops first.
+vm_vbox_guest_service_names: [vboxservice, "{{ vm_vbox_guest_service_name }}"]
+
+# The greeter's GPU wrapper (configure/greeter-gpu.yml).
+vm_vbox_helper_dir: /usr/local/lib/bootstrap
+vm_vbox_greeter_wrapper: "{{ vm_vbox_helper_dir }}/virtualbox-lightdm-greeter-gpu"
+vm_vbox_greeter_dropin: /etc/lightdm/lightdm.conf.d/31-virtualbox-greeter-gpu.conf
 
 # Host/guest time must have a single authority. These are the system services
 # the role treats as an existing time-sync authority before disabling

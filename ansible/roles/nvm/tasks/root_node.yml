@@ -1,64 +1,70 @@
 ---
 # A Node that only root can change. LightDM runs the ctOS greeter helper (`/usr/bin/env node`) as
-# root, so /usr/local/bin/node must not lead into the user's ~/.nvm, which the user can rewrite.
+# root, so nvm_root_node_link must not lead into the user's ~/.nvm, which the user can rewrite.
 
 - name: Check whether root's Node {{ _nvm_node }} is installed
   ansible.builtin.stat:
-    path: "{{ nvm_root_node_dir }}/{{ _nvm_node }}/bin/node"
-  register: _nvm_root_node
+    path: "{{ nvm_root_node_dir }}/{{ _nvm_node }}"
+  register: _nvm_root_node_dir
 
 - name: Install root's Node {{ _nvm_node }}
   when:
-    - not _nvm_root_node.stat.exists
+    - not _nvm_root_node_dir.stat.exists
     - not ansible_check_mode
   vars:
     _nvm_root_archive: "node-{{ _nvm_node }}-linux-{{ nvm_root_node_architectures[ansible_facts['architecture']] }}.tar.gz"
   block:
-    # Only root can enter it, so nobody else can hold the archive open between its check and its use.
-    - name: Create a download directory only root can enter
-      ansible.builtin.tempfile:
-        state: directory
-        path: /var/tmp
-        prefix: bootstrap-node-
-      register: _nvm_root_download
-
-    - name: Download Node from nodejs.org
-      ansible.builtin.get_url:
-        url: "{{ nvm_node_dist_url }}/{{ _nvm_node }}/{{ _nvm_root_archive }}"
-        dest: "{{ _nvm_root_download.path }}/{{ _nvm_root_archive }}"
-        checksum: "sha256:{{ nvm_node_dist_url }}/{{ _nvm_node }}/SHASUMS256.txt"
-        owner: root
-        group: root
-        mode: "0600"
-
-    - name: Create the directory of that version
+    - name: Create the directory of root's Node
       ansible.builtin.file:
-        path: "{{ nvm_root_node_dir }}/{{ _nvm_node }}"
+        path: "{{ nvm_root_node_dir }}"
         state: directory
         owner: root
         group: root
         mode: "0755"
 
+    # Only root can enter it, so nobody else can hold the archive open between its check and its
+    # use. It is on the same file system as the target, so a complete Node is moved there at once.
+    - name: Create a directory only root can enter
+      ansible.builtin.tempfile:
+        state: directory
+        path: "{{ nvm_root_node_dir }}"
+        prefix: .install-
+      register: _nvm_root_work
+
+    - name: Download Node from nodejs.org
+      ansible.builtin.get_url:
+        url: "{{ nvm_node_dist_url }}/{{ _nvm_node }}/{{ _nvm_root_archive }}"
+        dest: "{{ _nvm_root_work.path }}/{{ _nvm_root_archive }}"
+        checksum: "sha256:{{ nvm_node_dist_url }}/{{ _nvm_node }}/SHASUMS256.txt"
+        mode: "0600"
+
     - name: Unpack Node
       ansible.builtin.unarchive:
-        src: "{{ _nvm_root_download.path }}/{{ _nvm_root_archive }}"
-        dest: "{{ nvm_root_node_dir }}/{{ _nvm_node }}"
+        src: "{{ _nvm_root_work.path }}/{{ _nvm_root_archive }}"
+        dest: "{{ _nvm_root_work.path }}"
         remote_src: true
         owner: root
         group: root
-        extra_opts: [--strip-components=1]
+
+    - name: Move the complete Node into place
+      ansible.builtin.command:
+        argv:
+          - mv
+          - "{{ _nvm_root_work.path }}/{{ _nvm_root_archive | regex_replace('\\.tar\\.gz$', '') }}"
+          - "{{ nvm_root_node_dir }}/{{ _nvm_node }}"
+        creates: "{{ nvm_root_node_dir }}/{{ _nvm_node }}"
 
   always:
     - name: Remove the download directory
       ansible.builtin.file:
-        path: "{{ _nvm_root_download.path }}"
+        path: "{{ _nvm_root_work.path }}"
         state: absent
-      when: _nvm_root_download.path is defined
+      when: _nvm_root_work.path is defined
 
 - name: Link root's Node into the system path
   ansible.builtin.file:
     src: "{{ nvm_root_node_dir }}/{{ _nvm_node }}/bin/node"
-    dest: /usr/local/bin/node
+    dest: "{{ nvm_root_node_link }}"
     state: link
     force: true
 
@@ -66,14 +72,13 @@
   ansible.builtin.find:
     paths: "{{ nvm_root_node_dir }}"
     file_type: directory
-    patterns: '^v[0-9]+\.[0-9]+\.[0-9]+$'
+    patterns: "{{ nvm_node_version_pattern }}"
     use_regex: true
   register: _nvm_root_versions
 
 - name: Remove the earlier versions of root's Node
   ansible.builtin.file:
-    path: "{{ item.path }}"
+    path: "{{ item }}"
     state: absent
-  loop: "{{ _nvm_root_versions.files | rejectattr('path', 'eq', nvm_root_node_dir ~ '/' ~ _nvm_node) | list }}"
-  loop_control:
-    label: "{{ item.path }}"
+  loop: "{{ _nvm_root_versions.files | map(attribute='path') | list }}"
+  when: item | basename != _nvm_node

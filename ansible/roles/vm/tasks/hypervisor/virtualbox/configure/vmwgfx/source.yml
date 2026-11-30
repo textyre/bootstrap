@@ -1,0 +1,29 @@
+---
+- name: "VirtualBox: Install the running kernel's headers"
+  ansible.builtin.package:
+    name: "{{ vm_vbox_kernel_header_packages }}"
+    state: present
+
+# Only root can enter it: root builds a kernel module from what is in it.
+- name: "VirtualBox: Create the vmwgfx build directory"
+  ansible.builtin.tempfile:
+    state: directory
+    path: "{{ vm_vbox_vmwgfx_build_root }}"
+    prefix: bootstrap-vmwgfx-
+  register: _vm_vmwgfx_work
+
+# Only vmwgfx is checked out: a blobless shallow sparse clone of one tag.
+- name: "VirtualBox: Clone the running kernel's tag"
+  ansible.builtin.command:
+    argv: [git, clone, --quiet, --depth, "1", --filter=blob:none, --sparse,
+           --branch, "{{ _vm_vmwgfx_tag }}", "{{ vm_vbox_vmwgfx_stable_repo }}", "{{ _vm_vmwgfx_src }}"]
+    creates: "{{ _vm_vmwgfx_src }}"
+  register: _vm_vmwgfx_clone
+  failed_when: _vm_vmwgfx_clone.rc != 0
+
+- name: "VirtualBox: Check out vmwgfx"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vm_vmwgfx_src }}", sparse-checkout, set, "{{ vm_vbox_vmwgfx_source_dir }}"]
+  register: _vm_vmwgfx_checkout
+  changed_when: true
+  failed_when: _vm_vmwgfx_checkout.rc != 0

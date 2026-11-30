@@ -8,13 +8,41 @@
   changed_when: false
   failed_when: _python_bootstrap_probe.rc not in [0, 1]
   check_mode: false
+  tags: [always]
 
-# The keyring exception is immediately followed by a full Arch upgrade.
-- name: Install Python on a bare Arch target
-  ansible.builtin.raw: >-
-    test -f /etc/arch-release &&
-    pacman -Sy --needed --noconfirm archlinux-keyring &&
-    pacman -Su --needed --noconfirm {{ python_bootstrap_packages | join(' ') }}
-  register: _python_bootstrap_install
+- name: Read the distribution without requiring Python
+  ansible.builtin.raw: ". {{ _python_bootstrap_release_file }} && echo $ID"
+  become: false
+  register: _python_bootstrap_release
+  changed_when: false
+  failed_when: _python_bootstrap_release.rc != 0
+  check_mode: false
   when: _python_bootstrap_probe.rc == 1
-  changed_when: _python_bootstrap_install.rc == 0
+  tags: [always]
+
+- name: Assert that the role can install Python there
+  ansible.builtin.assert:
+    that: _python_bootstrap_release.stdout | trim in _python_bootstrap_supported
+    fail_msg: >-
+      {{ inventory_hostname }} has no {{ python_bootstrap_interpreter }}, and the role cannot install it
+      on '{{ _python_bootstrap_release.stdout | trim }}'. Install Python there first.
+    quiet: true
+  when: _python_bootstrap_probe.rc == 1
+  tags: [always]
+
+- name: Install Python
+  ansible.builtin.include_tasks:
+    file: "{{ _python_bootstrap_release.stdout | trim }}.yml"
+    apply:
+      tags: [always]
+  when: _python_bootstrap_probe.rc == 1
+  tags: [always]
+
+- name: Verify Python
+  ansible.builtin.raw: "{{ python_bootstrap_interpreter }} --version"
+  become: false
+  register: _python_bootstrap_verify
+  changed_when: false
+  failed_when: _python_bootstrap_verify.rc != 0
+  when: not ansible_check_mode
+  tags: [always]

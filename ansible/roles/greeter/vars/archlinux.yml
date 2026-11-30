@@ -1,0 +1,6 @@
+---
+greeter_nody_package: nody-greeter
+greeter_nody_config: /etc/lightdm/web-greeter.yml
+# What node-gtk compiles against. git and base-devel are the packages role's; pacman installs the
+# package's own dependencies with it.
+greeter_nody_build_packages: [gobject-introspection, cairo]

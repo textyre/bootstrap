@@ -12,8 +12,8 @@
 # Version enforcement:
 #   Guest Additions version MUST match host VirtualBox version.
 #   Mismatch causes shared folders, clipboard, and display resize to break.
-#   Host version is detected from the kernel ring buffer (vboxguest module log)
-#   without requiring any packages. GA is always installed from ISO - never from
+#   Host version is the override, the guest property the host publishes, or the
+#   kernel log of vboxguest (version/detect-host.yml). GA is always installed from ISO - never from
 #   the distro package manager, which tracks upstream VirtualBox release cadence
 #   independently of what version is installed on this host.
 
@@ -52,9 +52,13 @@
   ansible.builtin.include_tasks:
     file: "hypervisor/virtualbox/configure/timesync/{{ ansible_facts['service_mgr'] }}.yml"
 
+- name: "VirtualBox: Configure the greeter's GPU rendering"
+  ansible.builtin.include_tasks:
+    file: hypervisor/virtualbox/configure/greeter-gpu.yml
+
 - name: "VirtualBox: Configure the vmwgfx hardware cursor"
   ansible.builtin.include_tasks:
-    file: hypervisor/virtualbox/configure/vmwgfx-cursor.yml
+    file: hypervisor/virtualbox/configure/vmwgfx/main.yml
   when:
     - vm_vbox_vmwgfx_cursor_fix | bool
     - vm_vbox_vmwgfx_kernel_pattern is defined

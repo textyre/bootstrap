@@ -8,8 +8,9 @@
   ansible.builtin.service:
     name: "{{ item }}"
     state: stopped
-  loop: [vboxservice, vboxadd-service]
-  when: >-
-    (ansible_facts['services'][item ~ '.service']
-     | default(ansible_facts['services'][item] | default({'status': 'not-found'})))
-    .get('status', 'unknown') != 'not-found'
+  loop: "{{ vm_vbox_guest_service_names }}"
+  vars:
+    _vm_vbox_unit: "{{ ansible_facts['services'][item ~ '.service'] | default(ansible_facts['services'][item]) | default({}) }}"
+  when:
+    - _vm_vbox_unit | length > 0
+    - _vm_vbox_unit.status | default('') != 'not-found'

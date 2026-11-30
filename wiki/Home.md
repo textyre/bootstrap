@@ -53,7 +53,7 @@ openstrap run --local --host-port 2251
 
 ## Что делает bootstrap
 
-Полный набор 31 роли задаёт `ansible/playbooks/workstation.yml`: системная основа, packages, access/hardening, developer tools, containers/reverse proxy, desktop и dotfiles. При отсутствии Python playbook устанавливает его через native `raw`, затем собирает facts. Состав описан в [[Ansible-Overview]], правила работы с машинами — `standards/test-vm-workflow.md`.
+Полный набор ролей задаёт `ansible/playbooks/workstation.yml`: системная основа, packages, access/hardening, developer tools, containers/reverse proxy, desktop и dotfiles. При отсутствии Python playbook устанавливает его через native `raw`, затем собирает facts. Состав описан в [[Ansible-Overview]], правила работы с машинами — `standards/test-vm-workflow.md`.
 
 Controller не является workstation target. Source `arch-base` и её snapshots неизменны. Контейнер Control Plane переносится на другой Linux Docker host, включая облако или VPS.
 

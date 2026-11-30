@@ -1,0 +1,63 @@
+---
+# The marker records which artifact is deployed, and is written last.
+
+- name: Check which artifact is deployed
+  ansible.builtin.stat:
+    path: "{{ greeter_artifact_marker }}"
+  register: _greeter_marker_stat
+
+- name: Read which artifact is deployed
+  ansible.builtin.slurp:
+    src: "{{ greeter_artifact_marker }}"
+  register: _greeter_marker
+  when: _greeter_marker_stat.stat.exists
+
+- name: Deploy ctos-greeter {{ greeter_version }}
+  when:
+    - not ansible_check_mode
+    - (_greeter_marker.content | default('') | b64decode | trim) != greeter_artifact_checksum
+  vars:
+    _greeter_archive: "{{ _greeter_work.path }}/{{ greeter_artifact_url | basename }}"
+  block:
+    # Only root can enter it, so nobody else can hold the archive open between its check and its use.
+    - name: Create a download directory only root can enter
+      ansible.builtin.tempfile:
+        state: directory
+        path: "{{ greeter_download_root }}"
+        prefix: ctos-greeter-
+      register: _greeter_work
+
+    - name: Download the artifact
+      ansible.builtin.get_url:
+        url: "{{ greeter_artifact_url }}"
+        dest: "{{ _greeter_archive }}"
+        checksum: "{{ greeter_artifact_checksum }}"
+        mode: "0600"
+
+    # The artifact unpacks over /, so the files of an older theme (its hashed assets) would stay
+    # beside the new ones.
+    - name: Remove the theme of another artifact
+      ansible.builtin.file:
+        path: "{{ greeter_theme_dir }}"
+        state: absent
+
+    - name: Deploy the artifact
+      ansible.builtin.unarchive:
+        src: "{{ _greeter_archive }}"
+        dest: /
+        remote_src: true
+
+    - name: Record which artifact is deployed
+      ansible.builtin.copy:
+        dest: "{{ greeter_artifact_marker }}"
+        content: "{{ greeter_artifact_checksum }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+  always:
+    - name: Remove the download directory
+      ansible.builtin.file:
+        path: "{{ _greeter_work.path }}"
+        state: absent
+      when: _greeter_work.path is defined

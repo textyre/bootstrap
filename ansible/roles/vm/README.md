@@ -58,7 +58,8 @@ Flow:
 6. Configure XDG autostart for `VBoxClient-all`.
 7. Configure a LightDM XRandR resize hook for VirtualBox VMSVGA display hints.
 8. Configure time-sync policy for the active init system.
-8a. On Arch, build `vmwgfx` with the hardware-cursor fix while the running kernel lacks it
+8a. Run the LightDM greeter on the VMSVGA GPU (`vm_vbox_greeter_gpu`).
+8b. On Arch, build `vmwgfx` with the hardware-cursor fix while the running kernel lacks it
    (see [vmwgfx hardware cursor](#vmwgfx-hardware-cursor)).
 9. Start `vboxadd-service`.
 10. Verify `vboxguest` and `vboxsf`; report optional `vboxvideo`.
@@ -204,6 +205,8 @@ Variables in `defaults/main.yml` are the supported external role contract.
 | `vm_packages_kvm_guest` | `['qemu-guest-agent']` | Default KVM guest package list for distros that consume the generic value |
 | `vm_vbox_host_version_override` | `""` | Explicit VirtualBox host version when kernel log detection is unavailable |
 | `vm_vbox_version_check` | `true` | Detect and enforce VirtualBox host/guest Guest Additions version alignment |
+| `vm_vbox_greeter_gpu` | `true` | Run the LightDM greeter `vm_vbox_greeter_name` on the VMSVGA GPU |
+| `vm_vbox_greeter_name` | `nody-greeter` | Greeter the GPU wrapper is for |
 | `vm_vbox_vmwgfx_cursor_fix` | `true` | On Arch, build `vmwgfx` with the hardware-cursor fix while the running kernel lacks it |
 | `vm_vmware_version_report` | `true` | Report VMware Tools version |
 | `vm_hyperv_version_report` | `true` | Report Hyper-V VMBus kernel metadata |

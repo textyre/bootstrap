@@ -19,7 +19,7 @@ service из готового `ghcr.io/textyre/bootstrap/control-plane:latest`. 
 
 Образ Ubuntu 26.04 содержит Python, системный Ansible, ansible-lint и SSH tools
 из APT, ARA 1.7.3, Galaxy collections и public `/opt/bootstrap/ansible` source.
-Все исходные 31 роль входят в образ. `requirements.txt` остаётся input для
+Все роли входят в образ. `requirements.txt` остаётся input для
 существующих CI/Vagrant workflows. На controller используются Docker-команды
 напрямую; Git checkout, Task, Compose и сборка ему не нужны.
 
@@ -101,9 +101,10 @@ password-required sudo, mode mounts и отсутствие credentials в ARA.
 ## Роли
 
 Порядок задан в `playbooks/workstation.yml`: `reflector`, `package_manager`,
-`packages`, `timezone`, `locale`, `hostname`, `hostctl`, `vconsole`, `ntp`,
+`packages`, `nvm`, `ewwii`, `timezone`, `locale`, `hostname`, `hostctl`, `vconsole`, `ntp`,
 `ntp_audit`, `pam_hardening`, `vm`, `gpu_drivers`, `sysctl`, `power_management`,
 `user`, `ssh_keys`, `teleport`, `ssh`, `fail2ban`, `git`, `shell`, `docker`,
 `firewall`, `caddy`, `vaultwarden`, `xorg`, `greeter`, `lightdm`, `zen_browser`,
-`chezmoi`. Bare Arch Python bootstrap и fact gathering находятся в том же playbook.
-`prepare_system.yml` и `mirrors-update.yml` остаются отдельными playbooks.
+`chezmoi`. Перед ролями идёт `playbooks/tasks/preflight.yml`: `python_bootstrap`, facts и возраст пароля владельца.
+`site.yml` выполняет `prepare_system.yml`, роль `reboot_boundary` и `workstation.yml`;
+`mirrors-update.yml` остаётся отдельным playbook.

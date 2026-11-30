@@ -1,0 +1,9 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Run Python
+      ansible.builtin.command: /usr/bin/python3 --version
+      changed_when: false

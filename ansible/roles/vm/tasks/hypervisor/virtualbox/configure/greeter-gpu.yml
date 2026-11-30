@@ -1,0 +1,32 @@
+---
+# Chromium's GPU blocklist (entry "VMware is buggy on Linux", vendor 0x15ad) also matches the
+# VirtualBox VMSVGA device, so an Electron greeter renders in software (SwiftShader) and hands
+# Xorg a full-window copy of every frame; with an animated theme that fills the VMSVGA command
+# queue and delays input and cursor changes. --ignore-gpu-blocklist lets it render on the
+# device. LightDM runs the greeter through greeter-wrapper (documented in lightdm.conf); the
+# wrapper adds the switch only to nody-greeter, other greeters run unchanged.
+- name: "VirtualBox: Install the LightDM greeter GPU wrapper"
+  ansible.builtin.template:
+    src: virtualbox/greeter-gpu.sh.j2
+    dest: "{{ vm_vbox_greeter_wrapper }}"
+    owner: root
+    group: root
+    mode: "0755"
+  when: vm_vbox_greeter_gpu | bool
+
+- name: "VirtualBox: Configure the LightDM greeter GPU wrapper"
+  ansible.builtin.template:
+    src: virtualbox/greeter-gpu.conf.j2
+    dest: "{{ vm_vbox_greeter_dropin }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when: vm_vbox_greeter_gpu | bool
+
+# The drop-in first: LightDM must not name a wrapper that is gone.
+- name: "VirtualBox: Remove the LightDM greeter GPU wrapper"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: ["{{ vm_vbox_greeter_dropin }}", "{{ vm_vbox_greeter_wrapper }}"]
+  when: not (vm_vbox_greeter_gpu | bool)

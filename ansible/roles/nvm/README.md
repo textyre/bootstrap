@@ -15,12 +15,18 @@ through it as the default, and global npm packages (pnpm) in that Node.
 - `nvm_remove_system_node: true` removes the distribution's Node, npm and pnpm, so only nvm's Node
   is on PATH.
 
-| Variable | Default |
-|---|---|
-| `nvm_user` | `target_user` |
-| `nvm_version` | `v0.41.0` |
-| `nvm_node_version` | `latest` |
-| `nvm_global_packages` | `[pnpm]` |
-| `nvm_root_node` | `true` |
-| `nvm_root_node_dir` | `/opt/node` |
-| `nvm_remove_system_node` | `false` |
+- Other roles get their own Node with `tasks_from: user_node.yml` and `remove_user_node.yml`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `nvm_user` | `target_user` | Whose nvm |
+| `nvm_repository`, `nvm_version` | nvm-sh/nvm, `v0.41.0` | Where nvm comes from |
+| `nvm_packages` | `[git, curl]` | What nvm needs |
+| `nvm_node_version` | `latest` | The newest stable release, or an exact version |
+| `nvm_node_dist_url`, `nvm_node_index_url` | nodejs.org | Where Node comes from |
+| `nvm_default_node` | `true` | Make that Node the user's default |
+| `nvm_global_packages` | `[pnpm]` | npm packages of that Node |
+| `nvm_root_node` | `true` | Install the root-owned Node |
+| `nvm_root_node_dir`, `nvm_root_node_link` | `/opt/node`, `/usr/local/bin/node` | Where it is |
+| `nvm_profile_file`, `nvm_interactive_shell_files` | `/etc/profile.d/nvm.sh`, bash and zsh | Files that load nvm |
+| `nvm_remove_system_node`, `nvm_system_node_packages` | `false`, Node packages | Remove the distribution's Node |

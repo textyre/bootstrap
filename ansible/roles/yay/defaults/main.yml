@@ -29,4 +29,15 @@ yay_build_deps:
 yay_packages_aur: []
 yay_packages_aur_remove_conflicts: []
 yay_packages_official: []
-yay_npm_allow_scripts: []
+
+# One AUR package built by tasks/build-aur-package.yml. Other roles pass these.
+yay_aur_build_root: /var/tmp
+yay_aur_build_ref: master
+yay_aur_build_pkgbuild_edits: []    # [{name, regexp, replace}]; each must change the PKGBUILD
+yay_aur_build_wrapper: []           # command that runs makepkg, e.g. nvm-exec
+yay_aur_build_makepkg_args: []
+yay_aur_build_environment: {}
+yay_aur_build_conflicts: []         # removed once the package is built, before it is installed
+yay_aur_build_pacman_args: ""
+# Where Arch's perl tools (pod2man) are; makepkg's builds need them.
+yay_build_path: /usr/bin/core_perl:/usr/bin/vendor_perl:/usr/bin/site_perl

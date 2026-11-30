@@ -44,6 +44,14 @@ jobs:
         working-directory: ansible
         run: ansible-playbook playbooks/workstation.yml --syntax-check
 
+      - name: Syntax check - site playbook
+        working-directory: ansible
+        run: ansible-playbook playbooks/site.yml --syntax-check
+
+      - name: Syntax check - prepare playbook
+        working-directory: ansible
+        run: ansible-playbook playbooks/prepare_system.yml --syntax-check
+
       - name: Syntax check - mirrors playbook
         working-directory: ansible
         run: ansible-playbook playbooks/mirrors-update.yml --syntax-check

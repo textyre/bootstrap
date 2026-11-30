@@ -1,0 +1,24 @@
+---
+- name: Read the current commit of {{ ewwii_branch }}
+  ansible.builtin.command:
+    argv: [git, ls-remote, --exit-code, "{{ ewwii_repository }}", "refs/heads/{{ ewwii_branch }}"]
+  register: _ewwii_remote
+  changed_when: false
+  failed_when: _ewwii_remote.rc != 0
+  check_mode: false
+
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+    manager: pacman
+
+- name: Compare the installed commit with it
+  ansible.builtin.set_fact:
+    _ewwii_head: "{{ _ewwii_remote.stdout.split() | first }}"
+    _ewwii_current: >-
+      {{ _ewwii_installed_commit | length > 0
+         and (_ewwii_remote.stdout.split() | first).startswith(_ewwii_installed_commit) }}
+  vars:
+    _ewwii_package_facts: "{{ ansible_facts['packages'][ewwii_package] | default([]) | first | default({}) }}"
+    _ewwii_installed_commit: >-
+      {{ _ewwii_package_facts.version | default('') | regex_findall(ewwii_version_commit_pattern)
+         | first | default('') }}

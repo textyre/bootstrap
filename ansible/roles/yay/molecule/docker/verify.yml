@@ -132,7 +132,7 @@
 
     - name: Check that temp build directories were cleaned up
       ansible.builtin.find:
-        paths: /tmp
+        paths: /var/tmp
         patterns: "yay_build_*"
         file_type: directory
       register: _yay_verify_build_dirs

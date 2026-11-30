@@ -1,16 +1,22 @@
 ---
 # nvm and the newest stable Node for the target user.
 nvm_user: "{{ target_user }}"
-nvm_version: "v0.41.0"            # a tag of github.com/nvm-sh/nvm
+nvm_repository: https://github.com/nvm-sh/nvm.git
+nvm_version: "v0.41.0"            # a tag of nvm_repository
+nvm_packages: [git, curl]
 nvm_node_version: latest          # latest: the newest stable release; or an exact version, e.g. v26.13.1
 nvm_node_dist_url: "https://nodejs.org/dist"
 nvm_node_index_url: "{{ nvm_node_dist_url }}/index.tab"
+nvm_default_node: true            # make that Node the user's default
 nvm_global_packages: [pnpm]       # npm packages installed into that Node
-# /usr/local/bin/node: the same Node version, owned by root, for programs that run outside the user's
-# shell and ask for `/usr/bin/env node` (the ctOS greeter helper, which LightDM runs as root).
+# The same Node version, owned by root, for programs that run outside the user's shell and ask for
+# `/usr/bin/env node` (the ctOS greeter helper, which LightDM runs as root).
 nvm_root_node: true
 nvm_root_node_dir: /opt/node
-nvm_root_node_architectures: {x86_64: x64, aarch64: arm64}   # the kernel's name: nodejs.org's name
+nvm_root_node_link: /usr/local/bin/node
+# System files that load nvm: for login shells, and for interactive shells and SSH commands.
+nvm_profile_file: /etc/profile.d/nvm.sh
+nvm_interactive_shell_files: [/etc/bash.bashrc, /etc/zsh/zshrc]
 # Remove the distribution's Node, npm and pnpm, so only nvm's Node is on PATH.
 nvm_remove_system_node: false
 nvm_system_node_packages: [nodejs, nodejs-lts-iron, nodejs-lts-jod, nodejs-lts-krypton, npm, pnpm]

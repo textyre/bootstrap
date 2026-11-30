@@ -229,8 +229,10 @@ jobs:
         run: |
           set -euo pipefail
           image="ghcr.io/${GITHUB_REPOSITORY,,}/control-plane"
-          # A branch name as a tag: lowercase, and what a tag cannot hold (/ among it) made -.
-          branch=$(printf '%s' "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9._-' '-' | cut -c1-120)
+          # A branch name as a tag: a character a tag cannot hold, and _ itself, is written _<hex>, so
+          # no two branches share a tag (feature/a -> branch-feature_2fa).
+          branch=$(printf '%s' "$GITHUB_REF_NAME" | python3 -c 'import re, sys; print(re.sub(r"[^A-Za-z0-9.-]", lambda m: "".join(f"_{b:02x}" for b in m[0].encode()), sys.stdin.read()))')
+          test "${#branch}" -le 120
           tags="sha-$GITHUB_SHA branch-$branch"
           if [ "$GITHUB_REF" = refs/heads/master ]; then tags="$tags latest"; fi
           for tag in $tags; do

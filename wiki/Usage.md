@@ -13,7 +13,7 @@ Cloud-init устанавливает Docker, инициализирует singl
 
 Syntax/lint и ARA выполняются native Docker exec внутри текущей service task; команды приведены в [Ansible README](../ansible/README.md). Корневые Taskfile и Compose wrappers удалены; target-role Compose остаётся. Molecule работает в существующих `.github/workflows/molecule.yml` и `molecule-vagrant.yml`; controller не устанавливает Molecule.
 
-Полный workstation выполняет исходные 31 роль и bare Arch Python bootstrap в одном playbook. Native Ansible `--check --diff` или tags выбираются явно и подтверждают только свой scope.
+Полный workstation выполняет все роли рабочей станции и bare Arch Python bootstrap в одном playbook. Native Ansible `--check --diff` или tags выбираются явно и подтверждают только свой scope.
 
 ## Runtime environment и повторное применение
 

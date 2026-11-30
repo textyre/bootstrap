@@ -1,0 +1,28 @@
+---
+- name: Load nvm in login shells
+  ansible.builtin.template:
+    src: nvm.sh.j2
+    dest: "{{ nvm_profile_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create the directories of the interactive shells' files
+  ansible.builtin.file:
+    path: "{{ item | dirname }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ nvm_interactive_shell_files }}"
+
+# Interactive shells and SSH commands do not read /etc/profile; the block goes first, before a
+# bashrc's early return for non-interactive shells.
+- name: Load nvm in interactive and SSH command shells
+  ansible.builtin.blockinfile:
+    path: "{{ item }}"
+    insertbefore: BOF
+    create: true
+    mode: "0644"
+    marker: "# {mark} nvm (role nvm)"
+    block: |
+      [ -r {{ nvm_profile_file }} ] && . {{ nvm_profile_file }}
+  loop: "{{ nvm_interactive_shell_files }}"

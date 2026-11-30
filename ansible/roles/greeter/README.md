@@ -5,9 +5,9 @@ Deploys the released ctOS greeter artifact from the standalone
 
 ## Contract
 
-The role has one responsibility: download the pinned release artifact and
-deploy it onto the target host. It does not build the frontend, interpret the
-artifact contents, collect machine information, or configure individual
+The role downloads the pinned release artifact and deploys it onto the target
+host; on Arch it also builds the greeter engine, nody-greeter. It does not build
+the frontend, interpret the artifact contents, collect machine information, or configure individual
 greeter features.
 
 The artifact owns everything required by the ctOS greeter, including its theme,
@@ -15,7 +15,8 @@ runtime configuration, metadata, and machine-information helper.
 The `packages` and `lightdm` roles remain responsible for installing the greeter
 runtime and managing the display manager.
 The ctOS system-information helper uses `/usr/bin/env node`. That is the
-root-owned Node the `nvm` role installs and links as `/usr/local/bin/node`.
+root-owned Node the `nvm` role installs and links as `/usr/local/bin/node`; the role
+stops before any change when root has no node.
 
 ## nody-greeter (Arch)
 
@@ -29,13 +30,17 @@ own Node. A package already at `greeter_nody_package_version` is not rebuilt.
 
 ## Execution flow
 
-1. **Deploy** - download the release tar (checksum-verified) and extract it
-   onto the target filesystem. When the theme directory came from another
-   artifact (the checksum in `greeter_artifact_marker` differs), it is removed
-   first, so no files of the older theme stay behind.
-2. **Report** - record that the ctOS greeter artifact was deployed.
+1. **Validate** - the OS family, and that root has a Node.
+2. **nody-greeter** (`tasks/archlinux/`, Arch) - build and install it when the installed
+   version is another one. The `yay` role's `build-aur-package.yml` builds it.
+3. **Deploy** - when the checksum in `greeter_artifact_marker` is not the
+   configured artifact's: download the release tar (checksum-verified) into a
+   directory only root can enter, remove the older theme, extract it onto the
+   target filesystem, record the checksum.
+4. **Verify** - the theme, the helper and the recorded checksum.
+5. **Report** - record that the ctOS greeter artifact was deployed.
 
-The role has no handlers, platform branches, or init-system branches.
+The role has no handlers or init-system branches.
 
 ## Variables
 
@@ -46,6 +51,13 @@ The role has no handlers, platform branches, or init-system branches.
 | `greeter_artifact_checksum` | pinned `sha256:...` | Checksum the downloaded artifact must match. |
 | `greeter_theme_dir` | `/usr/share/web-greeter/themes/ctos` | The theme directory, replaced whole when the artifact changes. |
 | `greeter_artifact_marker` | `/usr/lib/ctos-greeter/artifact` | File holding the checksum of the deployed artifact. |
+| `greeter_download_root` | `/var/tmp` | Where the private download directory is created. |
+| `greeter_nody_enabled` | `true` | Build nody-greeter (Arch). |
+| `greeter_nody_package_version` | `1.6.2-2` | Version of the AUR package. |
+| `greeter_nody_aur_url`, `greeter_nody_aur_ref` | AUR, pinned | The PKGBUILD. |
+| `greeter_nody_build_user` | `yay_builder_user` (`aur_builder`) | Who builds it. |
+| `greeter_nody_build_node` | `20` | Node it is built with. |
+| `greeter_nody_keep_build_node` | `false` | Keep that Node after the build. |
 
 Bumping the version requires updating both `greeter_version` and
 `greeter_artifact_checksum` together.
@@ -60,9 +72,9 @@ starts. Ansible does not collect or render those values.
 
 Docker and Vagrant scenarios run on Arch Linux and Ubuntu. Each scenario
 converges the role with its defaults, downloading the pinned release artifact
-from GitHub, and runs the idempotence pass. The tests cover artifact
-deployment; installing Nody and starting LightDM belong to their respective
-role and workstation integration tests.
+from GitHub, and runs the idempotence pass. The tests cover building nody-greeter
+(Arch) and artifact deployment; starting LightDM belongs to the workstation
+integration tests.
 
 Ansible, Molecule, package, and build commands run only on the remote VM or in
 CI.

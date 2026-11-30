@@ -1,32 +1,42 @@
 ---
 # === ctOS greeter ===
-# nody-greeter (Arch) -> deploy -> report
+# validate -> nody-greeter (tasks/<os>/) -> deploy -> verify -> report
 
-- name: Build and install nody-greeter
-  ansible.builtin.include_tasks:
-    file: nody/main.yml
-    apply:
-      tags: [greeter, display]
-  when: greeter_nody_enabled | bool
+- name: Validate the greeter role
+  ansible.builtin.include_tasks: validate.yml
+  tags: [greeter, display]
+
+- name: Include the OS-specific tasks
+  ansible.builtin.include_tasks: "{{ item }}"
+  with_first_found:
+    - files: ["{{ role_path }}/tasks/{{ ansible_facts['os_family'] | lower }}/main.yml"]
+      skip: true
   tags: [greeter, display]
 
 - name: Deploy ctOS greeter
-  ansible.builtin.include_tasks:
-    file: deploy/main.yml
+  ansible.builtin.include_tasks: deploy.yml
+  tags: [greeter, display]
 
-- name: Record greeter deployment
+- name: Verify ctOS greeter
+  ansible.builtin.include_tasks: verify.yml
+  when: not ansible_check_mode
+  tags: [greeter, display]
+
+- name: Record the greeter phase
   ansible.builtin.include_role:
     name: common
     tasks_from: report_phase.yml
   vars:
     common_rpt_fact: "_greeter_phases"
     common_rpt_phase: "Deploy"
-    common_rpt_detail: "artifact=ctos-greeter-{{ greeter_version }}"
+    common_rpt_detail: "ctos-greeter-{{ greeter_version }}"
+  tags: [greeter, report]
 
-- name: Render greeter execution report
+- name: Render the greeter execution report
   ansible.builtin.include_role:
     name: common
     tasks_from: report_render.yml
   vars:
     common_rpt_fact: "_greeter_phases"
     common_rpt_title: "greeter"
+  tags: [greeter, report]

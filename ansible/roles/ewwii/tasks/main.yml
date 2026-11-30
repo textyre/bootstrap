@@ -1,110 +1,36 @@
 ---
-# ewwii from the head of main, through the AUR's ewwii-git with a pkgver() that needs no tag.
-# Built only when the installed package is not of main's current commit.
+# ewwii from the head of its branch. Its package and build are the distribution's: tasks/<os>.yml.
 
-- name: Build ewwii from main
+- name: Assert that the operating system is supported
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] in _ewwii_supported_os
+    fail_msg: "OS family '{{ ansible_facts['os_family'] }}' is not supported: {{ _ewwii_supported_os | join(', ') }}."
+    quiet: true
+  tags: [ewwii]
+
+- name: Include the OS-specific tasks
+  ansible.builtin.include_tasks: "{{ item }}"
+  with_first_found:
+    - files: ["{{ role_path }}/tasks/{{ ansible_facts['os_family'] | lower }}/main.yml"]
+      skip: true
   when: ewwii_enabled | bool
   tags: [ewwii]
-  block:
-    - name: Read main's current commit
-      ansible.builtin.command:
-        argv: [git, ls-remote, "{{ ewwii_repository }}", "refs/heads/{{ ewwii_branch }}"]
-      register: _ewwii_remote
-      changed_when: false
-      check_mode: false
 
-    - name: Read the installed ewwii
-      ansible.builtin.command: pacman -Q ewwii-git
-      register: _ewwii_installed
-      changed_when: false
-      failed_when: false
-      check_mode: false
+- name: Record the ewwii phase
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_phase.yml
+  vars:
+    common_rpt_fact: "_ewwii_phases"
+    common_rpt_phase: "Build ewwii"
+    common_rpt_detail: "{{ ewwii_branch if ewwii_enabled | bool else 'disabled' }}"
+  tags: [ewwii, report]
 
-    - name: Decide whether to build
-      ansible.builtin.set_fact:
-        _ewwii_head: "{{ _ewwii_remote.stdout.split() | first }}"
-        _ewwii_installed_commit: >-
-          {{ _ewwii_installed.stdout | regex_findall(ewwii_version_commit_pattern) | first | default('') }}
-
-    # Nothing is built in check mode, so there is nothing to install either.
-    - name: Build and install ewwii {{ _ewwii_head }}
-      when:
-        - _ewwii_installed_commit | length == 0 or not _ewwii_head.startswith(_ewwii_installed_commit)
-        - not ansible_check_mode
-      block:
-        - name: Install ewwii's build and runtime dependencies
-          community.general.pacman:
-            name: "{{ ewwii_packages }}"
-            state: present
-
-        - name: Remove other ewwii packages it conflicts with
-          community.general.pacman:
-            name: [ewwii-bin, ewwii]
-            state: absent
-
-        - name: Read the build user's home
-          ansible.builtin.getent:
-            database: passwd
-            key: "{{ ewwii_build_user }}"
-
-        - name: Set the build directory
-          ansible.builtin.set_fact:
-            _ewwii_dir: "{{ ansible_facts['getent_passwd'][ewwii_build_user][4] }}/build/ewwii-git"
-
-        - name: Remove the remains of an earlier build
-          ansible.builtin.file:
-            path: "{{ _ewwii_dir }}"
-            state: absent
-
-        - name: Clone the AUR package
-          ansible.builtin.git:
-            repo: "{{ ewwii_aur_url }}"
-            dest: "{{ _ewwii_dir }}"
-            version: "{{ ewwii_aur_ref }}"
-            force: true
-          become: true
-          become_user: "{{ ewwii_build_user }}"
-
-        # The published pkgver() runs `git describe --tags`, which main can no longer answer.
-        - name: Give the package a pkgver() that needs no tag
-          ansible.builtin.replace:
-            path: "{{ _ewwii_dir }}/PKGBUILD"
-            regexp: '(?ms)^pkgver\(\) \{.*?^\}$'
-            replace: "{{ lookup('ansible.builtin.file', 'pkgver.sh') }}"
-
-        - name: Build the commit that was read, from the configured repository
-          ansible.builtin.replace:
-            path: "{{ _ewwii_dir }}/PKGBUILD"
-            regexp: '^source=.*$'
-            replace: 'source=("ewwii::git+{{ ewwii_repository }}#commit={{ _ewwii_head }}")'
-
-        - name: Build ewwii with makepkg
-          ansible.builtin.command:
-            cmd: makepkg --noconfirm --cleanbuild --force
-            chdir: "{{ _ewwii_dir }}"
-          become: true
-          become_user: "{{ ewwii_build_user }}"
-          changed_when: true
-
-        # makepkg may also split off ewwii-git-debug; ewwii is the package of its own name.
-        - name: Find the built package
-          ansible.builtin.find:
-            paths: "{{ _ewwii_dir }}"
-            patterns: "ewwii-git-[0-9]*.pkg.tar.zst"
-          register: _ewwii_build
-          failed_when: _ewwii_build.matched != 1
-
-        - name: Install the built package
-          ansible.builtin.command:
-            argv: [pacman, -U, --noconfirm, "{{ _ewwii_build.files[0].path }}"]
-          changed_when: true
-
-        - name: Remove a debug package of the build
-          community.general.pacman:
-            name: ewwii-git-debug
-            state: absent
-
-        - name: Remove the build directory
-          ansible.builtin.file:
-            path: "{{ _ewwii_dir }}"
-            state: absent
+- name: Render the ewwii execution report
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_render.yml
+  vars:
+    common_rpt_fact: "_ewwii_phases"
+    common_rpt_title: "ewwii"
+  tags: [ewwii, report]

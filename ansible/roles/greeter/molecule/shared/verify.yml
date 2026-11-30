@@ -1,0 +1,50 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read the deployed files
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /usr/share/web-greeter/themes/ctos/index.html
+        - /usr/lib/ctos-greeter/write-system-info
+      register: _greeter_verify_deployed
+
+    - name: Assert that they are deployed
+      ansible.builtin.assert:
+        that: item.stat.exists
+      loop: "{{ _greeter_verify_deployed.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Find downloads and builds left behind
+      ansible.builtin.find:
+        paths: /var/tmp
+        patterns: ["ctos-greeter-*", "yay_build_*"]
+        file_type: any
+      register: _greeter_verify_left
+
+    - name: Assert that none is left
+      ansible.builtin.assert:
+        that: _greeter_verify_left.matched == 0
+
+    - name: Check nody-greeter
+      when: ansible_facts['os_family'] == 'Archlinux'
+      block:
+        - name: Read the installed packages
+          ansible.builtin.package_facts:
+            manager: pacman
+
+        - name: Find Nodes left to the build user
+          ansible.builtin.find:
+            paths: /home/aur_builder/.nvm/versions/node
+            file_type: directory
+          register: _greeter_verify_nodes
+
+        - name: Assert that nody-greeter is installed and its build Node removed
+          ansible.builtin.assert:
+            that:
+              - "'nody-greeter' in ansible_facts['packages']"
+              - _greeter_verify_nodes.matched == 0

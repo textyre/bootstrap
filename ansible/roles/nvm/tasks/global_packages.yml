@@ -1,0 +1,13 @@
+---
+- name: Install the global npm packages
+  community.general.npm:
+    name: "{{ item }}"
+    global: true
+    executable: "{{ _nvm_bin }}/npm"
+  environment:
+    PATH: "{{ _nvm_bin }}:/usr/local/bin:/usr/bin:/bin"
+  become: true
+  become_user: "{{ nvm_user }}"
+  vars:
+    _nvm_bin: "{{ _nvm_dir }}/versions/node/{{ _nvm_node }}/bin"
+  loop: "{{ nvm_global_packages }}"

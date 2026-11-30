@@ -21,8 +21,7 @@ vm_packages_kvm_guest:
 # Distro-specific package names live in vars/<OsFamily>.yml.
 vm_vbox_lightdm_resize_packages: []
 
-# VBox host version override - set to bypass dmesg/journalctl detection.
-# Use when the kernel ring buffer was cleared on a long-running system.
+# VBox host version override - set to bypass the detection (guest property, kernel log).
 # Example: vm_vbox_host_version_override: "7.1.16"
 vm_vbox_host_version_override: ""
 
@@ -30,8 +29,13 @@ vm_vbox_host_version_override: ""
 vm_vbox_version_check: true
 
 # Build vmwgfx with the hardware-cursor fix from Linux 7.4 while the running kernel lacks it
-# (Arch only). See tasks/hypervisor/virtualbox/configure/vmwgfx-cursor.yml.
+# and is one of vm_vbox_vmwgfx_kernel_pattern. See tasks/hypervisor/virtualbox/configure/vmwgfx/.
 vm_vbox_vmwgfx_cursor_fix: true
+
+# Run this LightDM greeter on the VMSVGA GPU (an Electron greeter's software rendering delays input).
+# See tasks/hypervisor/virtualbox/configure/greeter-gpu.yml.
+vm_vbox_greeter_gpu: true
+vm_vbox_greeter_name: nody-greeter
 
 # VMware version reporting: show vmware-toolbox-cmd version
 vm_vmware_version_report: true

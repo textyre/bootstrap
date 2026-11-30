@@ -1,0 +1,14 @@
+---
+- name: Load the Arch variables
+  ansible.builtin.include_vars: archlinux.yml
+
+- name: Find out whether the package is current
+  ansible.builtin.include_tasks: state.yml
+
+- name: Build the package
+  ansible.builtin.include_tasks: build.yml
+  when: not _ewwii_current
+
+- name: Verify the package
+  ansible.builtin.include_tasks: verify.yml
+  when: not ansible_check_mode

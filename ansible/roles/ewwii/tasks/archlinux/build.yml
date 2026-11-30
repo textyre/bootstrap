@@ -1,0 +1,23 @@
+---
+- name: Install what the build needs
+  ansible.builtin.package:
+    name: "{{ ewwii_build_packages }}"
+    state: present
+
+# The published pkgver() runs `git describe --tags`, which the branch can no longer answer.
+- name: Build and install {{ ewwii_package }} at {{ _ewwii_head }}
+  ansible.builtin.include_role:
+    name: yay
+    tasks_from: build-aur-package.yml
+  vars:
+    yay_aur_build_name: "{{ ewwii_package }}"
+    yay_aur_build_url: "{{ ewwii_aur_url }}"
+    yay_aur_build_ref: "{{ ewwii_aur_ref }}"
+    yay_aur_build_conflicts: "{{ ewwii_conflicts }}"
+    yay_aur_build_pkgbuild_edits:
+      - name: pkgver() that needs no tag
+        regexp: '(?ms)^pkgver\(\) \{.*?^\}$'
+        replace: "{{ lookup('ansible.builtin.file', 'pkgver.sh') }}"
+      - name: the commit that was read, from the configured repository
+        regexp: '^source=.*$'
+        replace: 'source=("ewwii::git+{{ ewwii_repository }}#commit={{ _ewwii_head }}")'

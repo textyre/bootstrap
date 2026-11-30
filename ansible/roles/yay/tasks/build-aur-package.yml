@@ -1,0 +1,83 @@
+---
+# One AUR package: clone, build as yay_builder_user, install. Other roles include it:
+#   include_role: { name: yay, tasks_from: build-aur-package.yml }
+# The caller decides whether a build is needed and passes yay_aur_build_*.
+
+- name: Build and install {{ yay_aur_build_name }}
+  when: not ansible_check_mode
+  block:
+    - name: Create the build directory
+      ansible.builtin.tempfile:
+        state: directory
+        path: "{{ yay_aur_build_root }}"
+        prefix: yay_build_
+      become: true
+      become_user: "{{ yay_builder_user }}"
+      register: _yay_aur_build_dir
+
+    - name: Clone {{ yay_aur_build_name }} from the AUR
+      ansible.builtin.git:
+        repo: "{{ yay_aur_build_url }}"
+        dest: "{{ _yay_aur_build_dir.path }}/{{ yay_aur_build_name }}"
+        version: "{{ yay_aur_build_ref }}"
+      become: true
+      become_user: "{{ yay_builder_user }}"
+
+    - name: Adapt the PKGBUILD of {{ yay_aur_build_name }}
+      ansible.builtin.replace:
+        path: "{{ _yay_aur_build_dir.path }}/{{ yay_aur_build_name }}/PKGBUILD"
+        regexp: "{{ item.regexp }}"
+        replace: "{{ item.replace }}"
+      loop: "{{ yay_aur_build_pkgbuild_edits }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: _yay_aur_build_edit
+      failed_when: _yay_aur_build_edit is not changed
+
+    - name: Build {{ yay_aur_build_name }}
+      ansible.builtin.command:
+        argv: "{{ yay_aur_build_wrapper + ['makepkg', '--noconfirm'] + yay_aur_build_makepkg_args }}"
+        chdir: "{{ _yay_aur_build_dir.path }}/{{ yay_aur_build_name }}"
+      environment: "{{ {'PATH': _yay_command_path ~ ':' ~ yay_build_path} | combine(yay_aur_build_environment) }}"
+      become: true
+      become_user: "{{ yay_builder_user }}"
+      vars:
+        _yay_command_path: "{{ ansible_facts.get('env', {}).get('PATH', '/usr/local/sbin:/usr/local/bin:/usr/bin') }}"
+      register: _yay_aur_build_result
+      changed_when: _yay_aur_build_result.rc == 0
+
+    # makepkg may also split off <name>-debug; the package is the one of its own name.
+    - name: Find the built {{ yay_aur_build_name }}
+      ansible.builtin.find:
+        paths: "{{ _yay_aur_build_dir.path }}/{{ yay_aur_build_name }}"
+        patterns: "{{ yay_aur_build_name }}-[0-9]*.pkg.tar*"
+        excludes: "*.sig"
+      register: _yay_aur_build_package
+
+    - name: Assert that makepkg produced {{ yay_aur_build_name }}
+      ansible.builtin.assert:
+        that: _yay_aur_build_package.matched == 1
+        fail_msg: >-
+          makepkg finished with {{ _yay_aur_build_package.matched }} package archives of
+          {{ yay_aur_build_name }} in {{ _yay_aur_build_dir.path }}, expected 1.
+        success_msg: "Built {{ _yay_aur_build_package.files[0].path | default('') | basename }}"
+
+    # Only now that the replacement is built.
+    - name: Remove the packages {{ yay_aur_build_name }} replaces
+      community.general.pacman:
+        name: "{{ yay_aur_build_conflicts }}"
+        state: absent
+      when: yay_aur_build_conflicts | length > 0
+
+    - name: Install the built {{ yay_aur_build_name }}
+      community.general.pacman:
+        name: "{{ _yay_aur_build_package.files[0].path }}"
+        state: present
+        extra_args: "{{ yay_aur_build_pacman_args }}"
+
+  always:
+    - name: Remove the build directory of {{ yay_aur_build_name }}
+      ansible.builtin.file:
+        path: "{{ _yay_aur_build_dir.path }}"
+        state: absent
+      when: _yay_aur_build_dir.path is defined

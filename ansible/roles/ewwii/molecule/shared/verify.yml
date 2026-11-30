@@ -1,0 +1,21 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Run ewwii
+      ansible.builtin.command: ewwii --version
+      changed_when: false
+      when: ansible_facts['os_family'] == 'Archlinux'
+
+    - name: Find builds left behind
+      ansible.builtin.find:
+        paths: /var/tmp
+        patterns: "yay_build_*"
+        file_type: any
+      register: _ewwii_verify_left
+
+    - name: Assert that none is left
+      ansible.builtin.assert:
+        that: _ewwii_verify_left.matched == 0

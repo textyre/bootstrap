@@ -9,7 +9,7 @@ AUR helper installation and AUR package management backend for Arch Linux.
 - [x] Installs build dependencies (`base-devel`, `git`, `go`)
 - [x] Checks if yay is already usable by `aur_builder` and validates shared libraries (`ldd`) to detect breakage after Go upgrades
 - [x] Builds yay from source via `makepkg` as `aur_builder` (clones from AUR, compiles, installs via `pacman -U`)
-- [x] Cleans up build artifacts (`/tmp/yay_build_*`) in an `always:` block
+- [x] Cleans up build artifacts (`/var/tmp/yay_build_*`) in an `always:` block
 - [x] Supports split execution: setup-only or AUR-install-only via role flags
 - [x] Optionally installs AUR packages via `kewlfft.aur.aur` with `use: yay`
 - [x] Forces unattended AUR installs through yay menu answers
@@ -32,7 +32,6 @@ AUR helper installation and AUR package management backend for Arch Linux.
 | `yay_packages_aur` | `[]` | AUR packages to install (empty = skip AUR package management) |
 | `yay_packages_aur_remove_conflicts` | `[]` | Official packages to remove before AUR installs |
 | `yay_packages_official` | `[]` | Official packages list (used for conflict validation) |
-| `yay_npm_allow_scripts` | `[]` | Pinned npm dependencies permitted to run install scripts during AUR builds |
 
 ## Supported platforms
 
@@ -84,7 +83,7 @@ Verify assertions (14 total):
 9. `yay` binary at `/usr/bin/yay`
 10. `aur_builder` can run `yay --version`
 11. No broken shared libs (`ldd /usr/bin/yay`)
-12. No leftover `/tmp/yay_build_*` directories
+12. No leftover `/var/tmp/yay_build_*` directories
 13. AUR packages installed (`pacman -Q`, conditional)
 14. `aur_builder` can execute `yay --version` in the functional check
 
@@ -104,3 +103,11 @@ adds explicit menu answers so a VM run cannot wait forever after downloading an
 AUR package.
 
 **Split role usage:** `package_manager` calls this role with `yay_manage_setup: true` and `yay_manage_aur_packages: false`; `packages` calls it the other way around after official packages are installed.
+
+## Building one AUR package
+
+`tasks_from: build-aur-package.yml` clones, builds and installs one AUR package for another role and
+always removes the build directory. The caller decides whether a build is needed and passes
+`yay_aur_build_name`, `yay_aur_build_url` and, where needed, `yay_aur_build_ref`,
+`yay_aur_build_pkgbuild_edits`, `yay_aur_build_wrapper`, `yay_aur_build_makepkg_args`,
+`yay_aur_build_environment`, `yay_aur_build_conflicts` and `yay_aur_build_pacman_args`.

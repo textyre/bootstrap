@@ -1,0 +1,48 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read root's Node
+      ansible.builtin.command: readlink -f /usr/local/bin/node
+      register: _nvm_verify_link
+      changed_when: false
+
+    - name: Assert that it is in /opt/node
+      ansible.builtin.assert:
+        that: _nvm_verify_link.stdout is match('/opt/node/+v[0-9.]+/bin/node$')
+
+    - name: Run node in the user's login shell
+      ansible.builtin.command: sudo -iu dev bash -lc 'command -v node; command -v pnpm'
+      register: _nvm_verify_shell
+      changed_when: false
+
+    - name: Assert that it is the user's
+      ansible.builtin.assert:
+        that: _nvm_verify_shell.stdout is search('/home/dev/.nvm/versions/node/')
+
+    - name: Read the directories around it
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: [/opt/keep-me, /opt/node/other, /opt/node/v1.2.3]
+      register: _nvm_verify_dirs
+
+    - name: Assert that only the earlier version was removed
+      ansible.builtin.assert:
+        that:
+          - _nvm_verify_dirs.results[0].stat.exists
+          - _nvm_verify_dirs.results[1].stat.exists
+          - not _nvm_verify_dirs.results[2].stat.exists
+
+    - name: Find downloads left behind
+      ansible.builtin.find:
+        paths: /opt/node
+        patterns: ".install-*"
+        hidden: true
+        file_type: any
+      register: _nvm_verify_left
+
+    - name: Assert that none is left
+      ansible.builtin.assert:
+        that: _nvm_verify_left.matched == 0

@@ -1,0 +1,37 @@
+---
+- name: "VirtualBox: Copy the vmwgfx fixes"
+  ansible.builtin.copy:
+    src: "vmwgfx/{{ item }}"
+    dest: "{{ _vm_vmwgfx_work.path }}/{{ item }}"
+    mode: "0644"
+  loop: "{{ vm_vbox_vmwgfx_patches }}"
+
+# `git apply --check` answers 1 when the patch does not apply.
+- name: "VirtualBox: Check whether the kernel still lacks each fix"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vm_vmwgfx_src }}", apply, --check, "{{ _vm_vmwgfx_work.path }}/{{ item }}"]
+  loop: "{{ vm_vbox_vmwgfx_patches }}"
+  register: _vm_vmwgfx_forward
+  changed_when: false
+  failed_when: _vm_vmwgfx_forward.rc not in [0, 1]
+
+- name: "VirtualBox: Set which fixes the kernel lacks"
+  ansible.builtin.set_fact:
+    _vm_vmwgfx_missing: "{{ _vm_vmwgfx_forward.results | selectattr('rc', 'eq', 0) | map(attribute='item') | list }}"
+
+# Neither direction applies on a kernel older than the regression: there is nothing to fix.
+- name: "VirtualBox: Check which of the other fixes the kernel carries"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vm_vmwgfx_src }}", apply, -R, --check, "{{ _vm_vmwgfx_work.path }}/{{ item }}"]
+  loop: "{{ vm_vbox_vmwgfx_patches | difference(_vm_vmwgfx_missing) }}"
+  register: _vm_vmwgfx_reverse
+  changed_when: false
+  failed_when: _vm_vmwgfx_reverse.rc not in [0, 1]
+
+- name: "VirtualBox: Apply the fixes the kernel lacks"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vm_vmwgfx_src }}", apply, "{{ _vm_vmwgfx_work.path }}/{{ item }}"]
+  loop: "{{ _vm_vmwgfx_missing }}"
+  register: _vm_vmwgfx_apply
+  changed_when: true
+  failed_when: _vm_vmwgfx_apply.rc != 0

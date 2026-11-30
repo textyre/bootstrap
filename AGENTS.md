@@ -27,7 +27,8 @@ After cloud-init, the only readiness requirement expects `1/1` from native
 the final step runs one workstation playbook through native Docker exec. A
 repeated run rotates the secret references/service task and applies workstation
 once; it does not select/pull a new image. Workstation includes bare Arch Python
-bootstrap, fact gathering and the original 31 roles. Deployment needs no Git,
+bootstrap (`python_bootstrap`), fact gathering, the password preflight and the workstation roles;
+`site.yml` runs `prepare_system.yml`, `reboot_boundary` and workstation. Deployment needs no Git,
 Task, Compose, image build, dependency installation or custom secret helper.
 Root Taskfile and Compose wrappers were removed; target-role Compose remains.
 

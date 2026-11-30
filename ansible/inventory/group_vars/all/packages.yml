@@ -56,7 +56,6 @@ packages_xorg:
 packages_wm:
   - picom             # композитор (анимации, тени, размытие, rules)
   - dmenu             # минимальный лаунчер (фолбэк)
-  # - polybar         # ОТКЛЮЧЕНО: заменено на eww (ewwii, собирает роль ewwii из main)
   - gtk4              # runtime/build dependency for Ewwii widgets
   - gtk4-layer-shell  # Ewwii layer-shell integration
   - graphene          # GTK4/Ewwii rendering dependency
@@ -168,7 +167,7 @@ vm_packages_kvm_guest:
 packages_aur_remove_conflicts:
   - i3lock            # заменяется на i3lock-color из AUR
   - i3-wm             # заменяется на i3-rounded-border-patch-git из AUR
-  - lightdm-gtk-greeter # заменяется на nody-greeter (роль greeter)
+  - lightdm-gtk-greeter # заменяется на nody-greeter
 
 # --- AUR пакеты (только Arch Linux, через AUR backend) ---
 # roles/packages использует AUR backend для установки этих пакетов.

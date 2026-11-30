@@ -1,0 +1,24 @@
+---
+- name: Assert that the operating system is supported
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] in _greeter_supported_os
+    fail_msg: "OS family '{{ ansible_facts['os_family'] }}' is not supported: {{ _greeter_supported_os | join(', ') }}."
+    quiet: true
+
+# In check mode the nvm role may not have installed it yet.
+- name: Check that the greeter's helper has a Node to run on
+  ansible.builtin.command:
+    argv: [/usr/bin/env, node, --version]
+  register: _greeter_node
+  changed_when: false
+  failed_when: _greeter_node.rc not in [0, 127]
+  when: not ansible_check_mode
+
+- name: Assert that the greeter's helper has a Node to run on
+  ansible.builtin.assert:
+    that: _greeter_node.rc == 0
+    fail_msg: >-
+      The ctOS greeter helper runs on `/usr/bin/env node`, and there is no node for root. The nvm role
+      installs one (nvm_root_node: true).
+    quiet: true
+  when: not ansible_check_mode

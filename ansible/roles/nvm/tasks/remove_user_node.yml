@@ -1,0 +1,13 @@
+---
+# Removes one Node of one user's nvm: the counterpart of user_node.yml.
+
+- name: Read the home of {{ nvm_user }}
+  ansible.builtin.include_tasks: user_home.yml
+
+- name: Remove Node {{ _nvm_node }} of {{ nvm_user }}
+  ansible.builtin.shell: . "{{ _nvm_dir }}/nvm.sh" --no-use && nvm uninstall "{{ _nvm_node }}"
+  args:
+    executable: /bin/bash
+  become: true
+  become_user: "{{ nvm_user }}"
+  changed_when: true

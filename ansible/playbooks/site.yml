@@ -1,33 +1,8 @@
 ---
-# What OpenStrap runs: the documented order in one playbook, since OpenStrap runs one.
+# The documented order in one playbook, for a runner that starts one:
 #   prepare_system.yml  -> bootloader and full upgrade (system_update)
-#   reboot boundary     -> only after an upgrade that requires it: an upgraded kernel's modules are
-#                         not loadable until the machine boots it (the vm role's Guest Additions
-#                         need them)
+#   reboot_boundary     -> a reboot, when the upgrade requires it
 #   workstation.yml     -> the workstation itself
-#
-#   openstrap run --local --host-port 2251
-
-- name: Preflight
-  hosts: workstations
-  become: true
-  gather_facts: false
-  tasks:
-    - name: Python on the target
-      ansible.builtin.import_role:
-        name: python_bootstrap
-      tags: [always]
-
-    # Before the bootloader, the upgrade and the packages: a password the user role would expire
-    # at once cuts off sudo mid-run, so the run stops here, having changed nothing.
-    - name: Gather the facts the user role reads
-      ansible.builtin.setup:
-        gather_subset: [min]
-
-    - name: Preflight the owner's password age
-      ansible.builtin.include_role:
-        name: user
-        tasks_from: preflight.yml
 
 - name: Prepare system
   ansible.builtin.import_playbook: prepare_system.yml
@@ -36,25 +11,9 @@
   hosts: workstations
   become: true
   gather_facts: false
-  tasks:
-    # pacman removes the running kernel's package files when it upgrades that kernel.
-    - name: Check that the running kernel is still installed
-      ansible.builtin.stat:
-        path: "/usr/lib/modules/{{ ansible_facts['kernel'] }}/vmlinuz"
-      register: _site_running_kernel
-      when: ansible_facts['os_family'] == 'Archlinux'
-
-    - name: Check whether the distribution asks for a reboot
-      ansible.builtin.stat:
-        path: /run/reboot-required
-      register: _site_reboot_required
-
-    - name: Reboot when the upgrade requires it
-      ansible.builtin.reboot:
-        reboot_timeout: 900
-      when: >-
-        _site_reboot_required.stat.exists
-        or (_site_running_kernel is not skipped and not _site_running_kernel.stat.exists)
+  roles:
+    - role: reboot_boundary
+      tags: [system_update, packages, upgrade, prepare]
 
 - name: Workstation
   ansible.builtin.import_playbook: workstation.yml

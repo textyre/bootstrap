@@ -1,0 +1,6 @@
+---
+- name: Assert that the operating system is supported
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] in _nvm_supported_os
+    fail_msg: "OS family '{{ ansible_facts['os_family'] }}' is not supported: {{ _nvm_supported_os | join(', ') }}."
+    quiet: true
