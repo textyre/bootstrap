@@ -42,7 +42,7 @@ GitHub Actions использует Buildx и публикует `ghcr.io/textyr
 ## Инфраструктура
 
 - Корневой `Dockerfile` на Ubuntu 26.04 устанавливает Python, системный Ansible, ansible-lint и SSH tools через APT; ARA и Galaxy collections устанавливаются при сборке.
-- First-boot cloud-init инициализирует Swarm и создаёт service; финальный runtime step выполняет один workstation playbook.
+- First-boot cloud-init инициализирует Swarm и создаёт service; финальный runtime step выполняет `site.yml`.
 - Повторный OpenStrap run rotates secrets/task, но не выбирает новый image. Existing VM не принимает changed cloud-init автоматически.
 - Native Docker commands используются напрямую; корневые Task/Compose wrappers удалены. Target roles сохраняют Compose dependencies.
 - Inventory: статический `ansible/inventory/openstrap.yml`, `ansible_connection: ssh`, runtime env lookups для target.

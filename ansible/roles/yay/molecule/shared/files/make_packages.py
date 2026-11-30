@@ -6,28 +6,40 @@ import tarfile
 
 out = sys.argv[1]
 os.makedirs(out)
-INFO = "pkgname = yay-test\npkgbase = yay-test\npkgver = 1-1\npkgdesc = test\nbuilddate = 1\nsize = 8\narch = any\n"
-CAP_SETUID = b"\x01\x00\x00\x02\x80\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+INFO = "pkgname = {}\npkgbase = yay-test\npkgver = 1-1\npkgdesc = test\nbuilddate = 1\nsize = 8\narch = any\n"
+CAP_SETUID = b"\x01\x00\x00\x02\x80\x00\x00\x00" + b"\x00" * 12
+FILE = "usr/share/yay-test/file"
 
 
-def make(name, extra=(), content=b"content\n", mode=0o644, pax=None):
+def make(name, extra=(), content=b"content\n", mode=0o644, pax=None, uid=0, info="yay-test"):
     with tarfile.open(os.path.join(out, name + ".pkg.tar"), "w", format=tarfile.PAX_FORMAT) as tar:
-        def add(path, data, m=0o644, headers=None):
+        def add(path, data=b"", m=0o644, kind=tarfile.REGTYPE, link="", headers=None, owner=0):
             entry = tarfile.TarInfo(path)
-            entry.size, entry.mode, entry.mtime = len(data), m, 1
-            if headers:
-                entry.pax_headers = headers
+            entry.size, entry.mode, entry.mtime, entry.type = len(data), m, 1, kind
+            entry.linkname, entry.uid = link, owner
+            entry.pax_headers = headers or {}
             tar.addfile(entry, io.BytesIO(data))
-        add(".PKGINFO", INFO.encode())
-        add("usr/share/yay-test/file", content, mode, pax)
-        for path, data in extra:
-            add(path, data)
+        add(".PKGINFO", INFO.format(info).encode())
+        add(FILE, content, mode, headers=pax, owner=uid)
+        for arguments in extra:
+            add(**arguments)
 
 
 make("clean")
-make("install-script", extra=[(".INSTALL", b"post_install() { :; }\n")])
-make("dotdot", extra=[("usr/share/yay-test/../../../etc/yay-test", b"x\n")])
-make("outside", extra=[("etc/yay-test", b"x\n")])
+make("clean-directory", extra=[dict(path="usr/share/yay-test/dir", m=0o755, kind=tarfile.DIRTYPE)])
+make("install-script", extra=[dict(path=".INSTALL", data=b"post_install() { :; }\n")])
+make("outside", extra=[dict(path="etc/yay-test", data=b"x\n")])
+make("dotdot", extra=[dict(path="usr/share/yay-test/../../../etc/yay-test", data=b"x\n")])
+make("slash-link", extra=[dict(path="etc/profile.d/x.sh/", m=0o777, kind=tarfile.SYMTYPE, link="/usr/share/yay-test/file")])
+make("through-link", extra=[dict(path="usr/share/yay-test/d", m=0o777, kind=tarfile.SYMTYPE, link="/etc"),
+                            dict(path="usr/share/yay-test/d/yay-test", data=b"x\n")])
+make("hardlink", extra=[dict(path="usr/share/yay-test/hard", kind=tarfile.LNKTYPE, link=FILE)])
+make("fifo", extra=[dict(path="usr/share/yay-test/fifo", kind=tarfile.FIFOTYPE)])
 make("setuid", mode=0o4755)
-make("content", content=b"other\n")
+make("writable", mode=0o666)
+make("writable-directory", extra=[dict(path="usr/share/yay-test/dir", m=0o777, kind=tarfile.DIRTYPE)])
+make("directory", extra=[dict(path="etc/cron.d", m=0o755, kind=tarfile.DIRTYPE)])
+make("owner", uid=1234)
 make("capability", pax={"SCHILY.xattr.security.capability": CAP_SETUID.decode("utf-8", "surrogateescape")})
+make("content", content=b"other\n")
+make("name", info="other")

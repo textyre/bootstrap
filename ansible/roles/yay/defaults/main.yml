@@ -55,6 +55,6 @@ yay_aur_build_pacman_args: ""
 # Where Arch's perl tools (pod2man) are; makepkg's builds need them.
 yay_build_path: /usr/bin/core_perl:/usr/bin/vendor_perl:/usr/bin/site_perl
 
-# The checked copy of the package that is being installed.
-_yay_aur_build_copy: "{{ _yay_aur_build_checked.path }}/{{ _yay_aur_build_package.files[0].path | basename }}"
+# What install-aur-package.yml unpacks and checks, and the package it makes of that.
 _yay_aur_build_unpacked: "{{ _yay_aur_build_checked.path }}/unpacked"
+_yay_aur_build_copy: "{{ _yay_aur_build_checked.path }}/{{ yay_aur_build_name }}-checked.pkg.tar"

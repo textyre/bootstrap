@@ -25,7 +25,7 @@ openstrap run --local --host-port 2251
 
 CLI создаёт `bootstrap-target` из `arch-base/base` и `ansible-control` из Ubuntu 24.04 cloud image. Target получает host SSH port `2251`, controller — `2252`. Обе VM запускаются без окна. Общая сеть `bootstrap` соединяет target `172.28.51.10:22` и Docker host `172.28.51.11`.
 
-Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет один workstation Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием. Локальные edits требуют новой публикации и явно выбранного обновления image/controller.
+Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием. Локальные edits требуют новой публикации и явно выбранного обновления image/controller.
 
 ## Просмотр состояния
 
@@ -41,7 +41,7 @@ Password/private key доставляются через stdin в Swarm mounts `
 
 ## Повторное применение
 
-Повторный `openstrap run` rotates secrets/task и применяет workstation, без выбора нового image. Existing VM не принимает changed cloud-init автоматически. Fresh target выбирается отдельно:
+Повторный `openstrap run` rotates secrets/task и применяет `site.yml`, без выбора нового image. Existing VM не принимает changed cloud-init автоматически. Fresh target выбирается отдельно:
 
 ```powershell
 openstrap remove bootstrap-target --local --force

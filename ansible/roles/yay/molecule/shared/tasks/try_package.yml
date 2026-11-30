@@ -13,6 +13,11 @@
         _yay_aur_build_package:
           files: [{path: "/var/tmp/yay_test_packages/{{ _yay_test.name }}.pkg.tar"}]
 
+    - name: Remove it again
+      community.general.pacman:
+        name: yay-test
+        state: absent
+
     - name: Note that it was installed
       ansible.builtin.set_fact:
         _yay_test_installed: true
@@ -29,11 +34,11 @@
 
 - name: Assert the outcome for {{ _yay_test.name }}
   ansible.builtin.assert:
-    that: _yay_test_installed == _yay_test.installs
+    that: _yay_test_installed == (_yay_test.reason is not defined)
     fail_msg: "{{ _yay_test.name }}: installed={{ _yay_test_installed }} {{ _yay_test_message | default('') }}"
 
-- name: Assert that {{ _yay_test.name }} was refused by a check
+- name: Assert that the refusal names what is wrong with {{ _yay_test.name }}
   ansible.builtin.assert:
-    that: _yay_test_message is search('Assert that')
-    fail_msg: "{{ _yay_test.name }}: {{ _yay_test_message }}"
-  when: not _yay_test.installs
+    that: _yay_test.reason in _yay_test_message
+    fail_msg: "{{ _yay_test.name }}: expected '{{ _yay_test.reason }}', got '{{ _yay_test_message }}'"
+  when: _yay_test.reason is defined

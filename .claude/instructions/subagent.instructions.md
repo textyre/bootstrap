@@ -24,7 +24,7 @@
 - protected `arch-base`/`arch`/`arch-test-clone` и immutable snapshots;
 - public target environment и mounted Swarm secrets без вывода contents.
 
-Windows OpenStrap создаёт full clone `arch-base/base` и Linux Docker host. First-boot cloud-init создаёт single-node Swarm и host-network service готового GHCR image. OpenStrap проверяет `1/1`, передаёт password/private key через stdin в native Docker secrets и выполняет один workstation exec с original 31 roles. Rotation заменяет service task и сохраняет home, но не выбирает новый image. Existing VM не принимает changed cloud-init автоматически. Root Task/Compose wrappers удалены; target-role Compose остаётся. Ansible использует native credential-file flags, inventory env содержит только public target values.
+Windows OpenStrap создаёт full clone `arch-base/base` и Linux Docker host. First-boot cloud-init создаёт single-node Swarm и host-network service готового GHCR image. OpenStrap проверяет `1/1`, передаёт password/private key через stdin в native Docker secrets и выполняет `site.yml` exec с original 31 roles. Rotation заменяет service task и сохраняет home, но не выбирает новый image. Existing VM не принимает changed cloud-init автоматически. Root Task/Compose wrappers удалены; target-role Compose остаётся. Ansible использует native credential-file flags, inventory env содержит только public target values.
 
 Native `openstrap connect --run` с явным target допускается для read-only диагностики. Source изменения исправляются локально. Повторное применение или fresh clone выбираются по задаче пользователя; при отдельно запрошенной проверке идемпотентности используется тот же настроенный target. Не подменяйте полный workstation сокращённым запуском для обхода ошибки.
 

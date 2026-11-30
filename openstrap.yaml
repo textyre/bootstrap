@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../openstrap/schemas/openstrap-blueprint.schema.json
-# Cloud-init prepares the Control Plane; OpenStrap runs its workstation playbook.
+# Cloud-init prepares the Control Plane; OpenStrap runs its site playbook.
 targets:
   bootstrap-target:
     displayName: Bootstrap workstation target

@@ -2,7 +2,7 @@
 
 Добро пожаловать в вики проекта Arch Linux Workstation Bootstrap!
 
-OpenStrap создаёт disposable Arch target и отдельный Linux Docker host. Готовый образ из GHCR содержит обычный системный Ansible и исходники проекта; один полный workstation playbook запускается через Docker exec по SSH.
+OpenStrap создаёт disposable Arch target и отдельный Linux Docker host. Готовый образ из GHCR содержит обычный системный Ansible и исходники проекта; `site.yml` запускается через Docker exec по SSH.
 
 ## Быстрый старт
 
@@ -13,7 +13,7 @@ Set-Location D:/projects/bootstrap
 openstrap run --local --host-port 2251
 ```
 
-`bootstrap-target` — full clone `arch-base/base`, SSH `2251`; `ansible-control` — Ubuntu 24.04, SSH `2252`. Обе VM headless. Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет один workstation Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием.
+`bootstrap-target` — full clone `arch-base/base`, SSH `2251`; `ansible-control` — Ubuntu 24.04, SSH `2252`. Обе VM headless. Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием.
 
 Подготовка, secret source и требования — [[Quick-Start]]. Результат определяется exit code и recap Ansible; повторное применение или свежий clone выбираются отдельно по задаче пользователя.
 
@@ -61,7 +61,7 @@ Controller не является workstation target. Source `arch-base` и её 
 
 ```text
 bootstrap/
-├── openstrap.yaml           # VM, cloud-init контейнера и один workstation запуск
+├── openstrap.yaml           # VM, cloud-init контейнера и запуск `site.yml`
 ├── openstrap.config.mjs     # provider, SSH identity и системное хранилище секретов
 ├── Dockerfile              # публикуемый образ с Ansible и исходниками
 ├── ansible/

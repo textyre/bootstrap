@@ -16,7 +16,6 @@ AUR helper installation and AUR package management backend for Arch Linux.
   (`--answerclean None`, `--answerdiff None`, `--answeredit None`,
   `--answerupgrade None`, `--removemake`)
 - [x] Optionally removes conflicting official packages before AUR installs
-- [x] Configures the AUR builder npm install-script allowlist for Node-based packages
 - [x] Validates AUR vs official package conflicts via `validate-aur-conflicts.sh`
 
 ## Variables
@@ -24,9 +23,11 @@ AUR helper installation and AUR package management backend for Arch Linux.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `yay_source_url` | `https://aur.archlinux.org/yay.git` | AUR git repo URL |
+| `yay_aur_ref` | a commit | AUR commit of the PKGBUILD yay is built from |
 | `yay_manage_setup` | `true` | Run setup phase (`aur_builder`, sudoers, yay binary) |
 | `yay_manage_aur_packages` | `true` | Run AUR package installation phase |
 | `yay_builder_user` | `aur_builder` | Dedicated non-root build user name |
+| `yay_aur_build_user` | `aur_build` | Builds the AUR packages of other roles; no sudo |
 | `yay_builder_sudoers_file` | `yay-aur-builder` | Sudoers drop-in filename in `/etc/sudoers.d/` |
 | `yay_build_deps` | `[base-devel, git, go]` | Packages required to build yay from source |
 | `yay_packages_aur` | `[]` | AUR packages to install (empty = skip AUR package management) |
@@ -106,18 +107,29 @@ AUR package.
 
 ## Building one AUR package
 
-`tasks_from: build-aur-package.yml` clones and builds as `yay_aur_build_user` (`aur_build`, no sudo),
-installs as root and installs one AUR package for another role and
-always removes the build directory. The caller decides whether a build is needed and passes
-`yay_aur_build_name`, `yay_aur_build_url` and, where needed, `yay_aur_build_ref`,
-`yay_aur_build_pkgbuild_edits`, `yay_aur_build_wrapper`, `yay_aur_build_makepkg_args`,
-`yay_aur_build_environment`, `yay_aur_build_conflicts` and `yay_aur_build_pacman_args`.
+`tasks_from: build-aur-package.yml` builds one AUR package for another role as `yay_aur_build_user`
+(no sudo, created by the entry) in a home of its own, and root installs it once it is checked. The
+build directory is always removed. The caller decides whether a build is needed and passes:
 
-The entry creates the build user itself, builds in a home of its own and, before root installs the
-package, checks a copy the build user cannot change: no `..` in a path, no file outside
-`yay_aur_build_paths`, no install script, nothing setuid, setgid or not root's, no extended attributes
-(file capabilities are one), the expected name, and the content (sha256) of the files of
-`yay_aur_build_contents`.
+| Parameter | Default | Description |
+|---|---|---|
+| `yay_aur_build_name` | required | Package name |
+| `yay_aur_build_url`, `yay_aur_build_ref` | required | The PKGBUILD's repository and commit |
+| `yay_aur_build_paths` | required | Regular expressions: the only files the package may hold |
+| `yay_aur_build_contents` | `{}` | `{path: sha256}` of files root runs or reads |
+| `yay_aur_build_user_for` | `yay_aur_build_user` | Who builds it |
+| `yay_aur_build_pkgbuild_edits` | `[]` | `{name, regexp, replace}`; each must change the PKGBUILD |
+| `yay_aur_build_wrapper`, `yay_aur_build_makepkg_args` | `[]` | Command around makepkg, its arguments |
+| `yay_aur_build_environment` | `{}` | Environment of the build |
+| `yay_aur_build_conflicts` | `[]` | Packages removed once the replacement is checked |
+| `yay_aur_build_pacman_args` | `""` | Arguments of the installation |
+
+Root unpacks the package into a directory only it can enter, checks what was unpacked and installs a
+package made of exactly that (`tasks/install-aur-package.yml`, `filter_plugins/aur_package.py`). It
+refuses a file outside `yay_aur_build_paths` (an install script is one), a directory that is neither
+inside them nor a parent of such a file, anything but files, directories and links, a hard link,
+setuid or setgid, write access for the group or others, another owner than root, extended attributes
+(file capabilities, ACLs), another package name, and content other than `yay_aur_build_contents`.
 
 What stays open:
 

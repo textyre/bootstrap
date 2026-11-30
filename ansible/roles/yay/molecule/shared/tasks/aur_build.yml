@@ -27,14 +27,26 @@
 
 - name: Try each package
   ansible.builtin.include_tasks: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/molecule/shared/tasks/try_package.yml"
+  # reason: what the refusal must name; a package without one is installed.
   loop:
-    - {name: install-script, installs: false}
-    - {name: dotdot, installs: false}
-    - {name: setuid, installs: false}
-    - {name: capability, installs: false}
-    - {name: outside, installs: false}
-    - {name: content, installs: false}
-    - {name: clean, installs: true}
+    - {name: install-script, reason: "outside: .INSTALL"}
+    - {name: outside, reason: "outside: etc/yay-test"}
+    - {name: dotdot, reason: "unpack: "}
+    - {name: slash-link, reason: "outside: etc/profile.d/x.sh"}
+    # bsdtar puts a directory in the link's place, so nothing is written through it.
+    - {name: through-link}
+    - {name: hardlink, reason: "hardlink: usr/share/yay-test/hard"}
+    - {name: fifo, reason: "type: usr/share/yay-test/fifo"}
+    - {name: setuid, reason: "setuid: usr/share/yay-test/file"}
+    - {name: writable, reason: "writable: usr/share/yay-test/file"}
+    - {name: writable-directory, reason: "writable: usr/share/yay-test/dir"}
+    - {name: directory, reason: "directory: etc/cron.d"}
+    - {name: owner, reason: "owner: usr/share/yay-test/file"}
+    - {name: capability, reason: "attributes: "}
+    - {name: content, reason: "content: usr/share/yay-test/file"}
+    - {name: name, reason: "name: not yay-test"}
+    - {name: clean-directory}
+    - {name: clean}
   loop_control:
     loop_var: _yay_test
 
@@ -43,6 +55,15 @@
     path: "{{ item }}"
     state: absent
   loop: [/var/tmp/yay_test_make_packages.py, /var/tmp/yay_test_packages]
+
+- name: Look for what a package must not have written
+  ansible.builtin.stat:
+    path: /etc/yay-test
+  register: _yay_verify_written
+
+- name: Assert that nothing was written outside
+  ansible.builtin.assert:
+    that: not _yay_verify_written.stat.exists
 
 - name: Remove the clean test package
   community.general.pacman:

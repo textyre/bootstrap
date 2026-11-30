@@ -24,8 +24,8 @@ standalone container into Swarm without an explicit recreation/migration action.
 
 After cloud-init, the only readiness requirement expects `1/1` from native
 `docker service ls`. Two stdin steps create and rotate native Swarm secrets;
-the final step runs one workstation playbook through native Docker exec. A
-repeated run rotates the secret references/service task and applies workstation
+the final step runs `site.yml` through native Docker exec. A
+repeated run rotates the secret references/service task and applies it
 once; it does not select/pull a new image. Workstation includes bare Arch Python
 bootstrap (`python_bootstrap`), fact gathering, the password preflight and the workstation roles;
 `site.yml` runs `prepare_system.yml`, `reboot_boundary`, workstation and `vmwgfx.yml`. Deployment needs no Git,

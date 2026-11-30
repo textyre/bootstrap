@@ -1,6 +1,6 @@
 # Arch Linux Workstation Bootstrap
 
-OpenStrap создаёт тестовую Arch VM и отдельный Docker host. Cloud-init подготавливает контейнер из готового GHCR-образа, затем OpenStrap запускает один `workstation.yml` по SSH. В контейнере Control Plane работает обычный системный Ansible. Контейнер можно разместить на Linux VM, в облаке или на VPS: нужен Docker и доступ к target.
+OpenStrap создаёт тестовую Arch VM и отдельный Docker host. Cloud-init подготавливает контейнер из готового GHCR-образа, затем OpenStrap запускает `site.yml` по SSH. В контейнере Control Plane работает обычный системный Ansible. Контейнер можно разместить на Linux VM, в облаке или на VPS: нужен Docker и доступ к target.
 
 ## Запуск
 
@@ -71,7 +71,7 @@ openstrap recover <run-id> --reason "CLI terminated; execution stopped" --confir
 
 Обе VM запускаются headless. Общая приватная сеть `bootstrap` соединяет target `172.28.51.10:22` и controller `172.28.51.11`. SSH с Windows доступен через порты `2251` и `2252`. Исходная VM и её snapshots остаются неизменными.
 
-Cloud-init устанавливает `docker.io` и `ca-certificates`, инициализирует single-node Swarm с route-local IP и запускает service `bootstrap-control-plane` из готового `ghcr.io/textyre/bootstrap/control-plane:latest`. Service использует host networking и volume `bootstrap-control-plane-home:/root`. OpenStrap ждёт cloud-init до 30 минут и проверяет `1/1` replicas. Два stdin шага создают и монтируют native Docker secrets для sudo и SSH; последний шаг выполняет один `docker exec` системного Ansible с полным `workstation.yml`.
+Cloud-init устанавливает `docker.io` и `ca-certificates`, инициализирует single-node Swarm с route-local IP и запускает service `bootstrap-control-plane` из готового `ghcr.io/textyre/bootstrap/control-plane:latest`. Service использует host networking и volume `bootstrap-control-plane-home:/root`. OpenStrap ждёт cloud-init до 30 минут и проверяет `1/1` replicas. Два stdin шага создают и монтируют native Docker secrets для sudo и SSH; последний шаг выполняет один `docker exec` системного Ansible с `site.yml`.
 
 [GitHub Actions workflow](.github/workflows/build-control-plane.yml) использует Buildx для сборки корневого `Dockerfile` на Ubuntu 26.04 и публикации GHCR tags `latest`/`sha-<commit>`. Python, системный Ansible, ansible-lint и SSH tools устанавливаются через APT; ARA и Galaxy collections — при сборке. Public `/opt/bootstrap/ansible` уже содержит playbooks, все роли, inventory и group vars. Runtime secrets не входят в build; Buildx build secrets не заменяют Swarm runtime secrets. Controller не требует Git checkout, Task, Compose или сборки.
 
@@ -85,7 +85,7 @@ Cloud-init устанавливает `docker.io` и `ca-certificates`, иниц
 
 Molecule выполняется в существующих [.github/workflows/molecule.yml](.github/workflows/molecule.yml) и [.github/workflows/molecule-vagrant.yml](.github/workflows/molecule-vagrant.yml); запуск CI остаётся отдельным действием.
 
-Повторный `openstrap run` проверяет service, rotates immutable secret references и service task, затем применяет workstation один раз. Новый образ не выбирается. Native `flock` блокирует rotation во время Ansible; разные targets или меняющиеся credentials на shared controller требуют сериализации всего deployment. Для свежего клона отдельно удаляют только `bootstrap-target` через OpenStrap.
+Повторный `openstrap run` проверяет service, rotates immutable secret references и service task, затем применяет `site.yml` один раз. Новый образ не выбирается. Native `flock` блокирует rotation во время Ansible; разные targets или меняющиеся credentials на shared controller требуют сериализации всего deployment. Для свежего клона отдельно удаляют только `bootstrap-target` через OpenStrap.
 
 Изменённые роли доставляются новым опубликованным образом: локальные изменения Windows не входят в уже существующий image. Тег `sha-<commit>` позволяет выбрать конкретную ревизию; `latest` выбирается при первоначальном pull. Изменение cloud-init или тега не обновляет существующий контейнер при повторном `openstrap run`; пересоздание controller или замена его образа выполняется отдельно по явному выбору. Изменение blueprint также не перестраивает сеть уже существующих VM. Protected `arch-base`, `arch` и `arch-test-clone` не входят в очистку проекта.
 

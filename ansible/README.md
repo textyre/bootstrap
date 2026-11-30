@@ -1,7 +1,7 @@
 # Ansible Workstation Bootstrap
 
 Системный Ansible работает внутри Docker Swarm service `bootstrap-control-plane`
-и выполняет один полный [playbooks/workstation.yml](playbooks/workstation.yml)
+и выполняет [playbooks/site.yml](playbooks/site.yml): подготовку, рабочую станцию и vmwgfx,
 на Arch `bootstrap-target` по SSH.
 
 ## Запуск
@@ -15,7 +15,7 @@ OpenStrap создаёт disposable full clone `arch-base/base` и Ubuntu 24.04 
 host. Cloud-init устанавливает Docker, инициализирует single-node Swarm и создаёт
 service из готового `ghcr.io/textyre/bootstrap/control-plane:latest`. После
 проверки `1/1` replicas OpenStrap создаёт и монтирует два native Docker secrets,
-затем выполняет workstation через один `docker exec`.
+затем выполняет `site.yml` через один `docker exec`.
 
 Образ Ubuntu 26.04 содержит Python, системный Ansible, ansible-lint и SSH tools
 из APT, ARA 1.7.3, Galaxy collections и public `/opt/bootstrap/ansible` source.
@@ -70,20 +70,20 @@ test -n "$container"
 sudo --non-interactive --preserve-env=BOOTSTRAP_TARGET_HOST,BOOTSTRAP_TARGET_PORT,BOOTSTRAP_TARGET_USER \
   flock /run/lock/bootstrap-control-plane.lock docker exec \
   --env BOOTSTRAP_TARGET_HOST --env BOOTSTRAP_TARGET_PORT --env BOOTSTRAP_TARGET_USER \
-  "$container" ansible-playbook playbooks/workstation.yml \
+  "$container" ansible-playbook playbooks/site.yml \
   --become-password-file /run/secrets/sudo-password --private-key /run/secrets/ssh-key
 ```
 
 Произвольный `openstrap connect --run` не добавляет blueprint secrets. Ansible
 source находится внутри образа; изменение локального checkout требует новой
 публикации и явно выбранного обновления image. Повторный OpenStrap run rotates
-secrets/task и применяет workstation, но не выбирает новый образ. Existing VM с
+secrets/task и применяет `site.yml`, но не выбирает новый образ. Existing VM с
 прежним standalone container не превращается в Swarm автоматически.
 
 ## Проверки и ARA
 
 ```bash
-sudo -n docker exec "$container" ansible-playbook playbooks/workstation.yml --syntax-check
+sudo -n docker exec "$container" ansible-playbook playbooks/site.yml --syntax-check
 sudo -n docker exec "$container" ansible-lint playbooks/workstation.yml roles/user/ roles/chezmoi/
 sudo -n docker exec "$container" ansible-lint playbooks/ roles/
 sudo -n docker exec -it "$container" ara-manage runserver 127.0.0.1:8000

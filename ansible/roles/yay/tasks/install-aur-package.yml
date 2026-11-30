@@ -1,6 +1,7 @@
 ---
 # Code a build downloads can put anything into the package, and root installs it. The package is
-# copied where the build user cannot change it, checked, and that copy is installed.
+# unpacked where the build user cannot change it, what was unpacked is checked, and a package made of
+# exactly that is installed: nothing hangs on how the original archive names or orders its entries.
 
 - name: Create a directory only root can enter
   ansible.builtin.tempfile:
@@ -15,105 +16,76 @@
     state: directory
     mode: "0700"
 
-- name: Copy the package there
-  ansible.builtin.copy:
-    src: "{{ _yay_aur_build_package.files[0].path }}"
-    dest: "{{ _yay_aur_build_copy }}"
-    remote_src: true
-    owner: root
-    group: root
-    mode: "0600"
-
-- name: List what the package holds
+# bsdtar refuses .. in a path, and does not write through a link the archive made.
+- name: Unpack the package
   ansible.builtin.command:
-    argv: [bsdtar, -tf, "{{ _yay_aur_build_copy }}"]
-  register: _yay_aur_build_names
-  changed_when: false
-  failed_when: _yay_aur_build_names.rc != 0
-
-- name: List the types and permissions of it
-  ansible.builtin.command:
-    argv: [bsdtar, --numeric-owner, -tvf, "{{ _yay_aur_build_copy }}"]
-  register: _yay_aur_build_entries
-  changed_when: false
-  failed_when: _yay_aur_build_entries.rc != 0
-
-- name: Read the package's metadata
-  ansible.builtin.command:
-    argv: [bsdtar, -xOf, "{{ _yay_aur_build_copy }}", .PKGINFO]
-  register: _yay_aur_build_info
-  changed_when: false
-  failed_when: _yay_aur_build_info.rc != 0
-
-# Unpacked by the library pacman unpacks with. .. is refused before, so nothing lands elsewhere.
-- name: Assert that the package holds only what it may
-  ansible.builtin.assert:
-    that:
-      - yay_aur_build_paths | length > 0
-      - _yay_dotdot | length == 0
-      - _yay_unexpected | length == 0
-      - _yay_special | length == 0
-      - "('pkgname = ' ~ yay_aur_build_name) in _yay_aur_build_info.stdout_lines"
-    fail_msg: >-
-      The built {{ yay_aur_build_name }} is not installed. Paths with ..: {{ _yay_dotdot | join(', ') }}.
-      Files outside yay_aur_build_paths, or an install script: {{ _yay_unexpected | join(', ') }}.
-      Setuid, setgid, not root's, or neither file, directory nor link: {{ _yay_special | join(', ') }}.
-    quiet: true
-  vars:
-    _yay_dotdot: "{{ _yay_aur_build_names.stdout_lines | select('search', '(^|/)\\.\\.(/|$)') | list }}"
-    # A directory's name ends with /; .BUILDINFO, .MTREE and .PKGINFO are data, .INSTALL is run as root.
-    _yay_unexpected: >-
-      {{ _yay_aur_build_names.stdout_lines | reject('search', '/$')
-         | reject('in', ['.BUILDINFO', '.MTREE', '.PKGINFO'])
-         | reject('match', '(' ~ (yay_aur_build_paths | join('|')) ~ ')') | list }}
-    _yay_special: >-
-      {{ _yay_aur_build_entries.stdout_lines
-         | reject('match', '[-dl][r-][w-][x-][r-][w-][x-][r-][w-][xt-]\s+[0-9]+\s+0\s+0\s') | list }}
-
-- name: Unpack the package there
-  ansible.builtin.command:
-    argv: [bsdtar, -xpf, "{{ _yay_aur_build_copy }}", --xattrs, --acls, -C, "{{ _yay_aur_build_unpacked }}"]
+    argv: [bsdtar, -xpf, "{{ _yay_aur_build_package.files[0].path }}", --xattrs, --acls, -C, "{{ _yay_aur_build_unpacked }}"]
   register: _yay_aur_build_unpack
   changed_when: false
-  failed_when: _yay_aur_build_unpack.rc != 0
+  failed_when: _yay_aur_build_unpack.rc not in [0, 1]
 
-# File capabilities and ACLs are extended attributes; a listing does not show them.
-- name: Read the extended attributes of it
+- name: Assert that the package unpacks cleanly
+  ansible.builtin.assert:
+    that: _yay_aur_build_unpack.rc == 0
+    fail_msg: "The built {{ yay_aur_build_name }} is not installed. unpack: {{ _yay_aur_build_unpack.stderr }}"
+    quiet: true
+
+# File capabilities and ACLs are extended attributes.
+- name: Read the extended attributes of what was unpacked
   ansible.builtin.command:
     argv: [getfattr, --recursive, --physical, --no-dereference, --match=-, --absolute-names, "{{ _yay_aur_build_unpacked }}"]
   register: _yay_aur_build_attributes
   changed_when: false
   failed_when: _yay_aur_build_attributes.rc != 0
 
-- name: Read the files whose content root relies on
-  ansible.builtin.stat:
-    path: "{{ _yay_aur_build_unpacked }}/{{ item.key }}"
+- name: Read what was unpacked
+  ansible.builtin.find:
+    paths: "{{ _yay_aur_build_unpacked }}"
+    recurse: true
+    hidden: true
+    file_type: any
+    get_checksum: true
     checksum_algorithm: sha256
-  loop: "{{ yay_aur_build_contents | dict2items }}"
-  loop_control:
-    label: "{{ item.key }}"
-  register: _yay_aur_build_files
+  register: _yay_aur_build_entries
 
-- name: Assert that nothing has extended attributes
-  ansible.builtin.assert:
-    that: _yay_aur_build_attributes.stdout | trim | length == 0
-    fail_msg: >-
-      The built {{ yay_aur_build_name }} is not installed. Extended attributes:
-      {{ _yay_aur_build_attributes.stdout }}
-    quiet: true
+- name: Read the package's metadata
+  ansible.builtin.slurp:
+    src: "{{ _yay_aur_build_unpacked }}/.PKGINFO"
+  register: _yay_aur_build_info
 
-# A file the build did not put into the package (zsh completions without zsh) is nothing to run.
-- name: Assert that the files root relies on are the expected ones
+- name: Assert that the package holds only what it may
   ansible.builtin.assert:
     that:
-      - item.stat.isreg
-      - item.stat.checksum == item.item.value
-    fail_msg: "The built {{ yay_aur_build_name }} is not installed. {{ item.item.key }} is not the expected file."
+      - yay_aur_build_paths | length > 0
+      - _yay_problems | length == 0
+    fail_msg: "The built {{ yay_aur_build_name }} is not installed. {{ _yay_problems | join('; ') }}"
     quiet: true
-  loop: "{{ _yay_aur_build_files.results }}"
-  loop_control:
-    label: "{{ item.item.key }}"
-  when: item.stat.exists
+  vars:
+    _yay_name_line: "pkgname = {{ yay_aur_build_name }}"
+    _yay_problems: >-
+      {{ _yay_aur_build_entries.files
+           | aur_package_problems(_yay_aur_build_unpacked, yay_aur_build_paths, yay_aur_build_contents)
+         + ([] if _yay_aur_build_attributes.stdout | trim | length == 0
+            else ['attributes: ' ~ _yay_aur_build_attributes.stdout])
+         + ([] if _yay_name_line in (_yay_aur_build_info.content | b64decode).splitlines()
+            else ['name: not ' ~ yay_aur_build_name]) }}
+
+# .PKGINFO first, as makepkg orders them.
+- name: Make the package of what was checked
+  ansible.builtin.command:
+    argv: >-
+      {{ ['bsdtar', '--no-xattrs', '--no-acls', '--no-fflags', '--uid', '0', '--gid', '0',
+          '-cf', _yay_aur_build_copy, '-C', _yay_aur_build_unpacked]
+         + (['.PKGINFO', '.BUILDINFO', '.MTREE'] | intersect(_yay_top_names))
+         + (_yay_top_names | reject('match', '[.]') | sort) }}
+    creates: "{{ _yay_aur_build_copy }}"
+  vars:
+    _yay_top_names: >-
+      {{ _yay_aur_build_entries.files | map(attribute='path')
+         | map('regex_replace', '^' ~ (_yay_aur_build_unpacked | regex_escape) ~ '/', '')
+         | map('split', '/') | map('first') | unique }}
+  register: _yay_aur_build_pack
+  failed_when: _yay_aur_build_pack.rc != 0
 
 # Only now that the replacement is built and checked.
 - name: Remove the packages it replaces
