@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: python_bootstrap
+  author: textyre
+  description: Python on a bare Arch target, for Ansible's modules.
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: ArchLinux
+      versions: [all]
+  galaxy_tags: [python, bootstrap]
+dependencies: []

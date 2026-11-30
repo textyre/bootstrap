@@ -77,7 +77,7 @@ Cloud-init устанавливает `docker.io` и `ca-certificates`, иниц
 
 `inventory/openstrap.yml` получает public адрес, порт и пользователя из runtime environment. Ansible читает root-owned mounts `0400` через `--become-password-file /run/secrets/sudo-password` и `--private-key /run/secrets/ssh-key`. Пароль и key доставляются через SSH stdin, без secret env или custom adapter. OpenSSH `StrictHostKeyChecking=accept-new` сохраняет новый host key и отклоняет изменившийся. Named home volume сохраняет known_hosts и ARA; ARA игнорирует `/run/secrets`. ARA server запускается отдельно на `127.0.0.1:8000` внутри host-network task.
 
-На минимальном Arch без Python `workstation.yml` сначала устанавливает Python через native `raw`, затем собирает facts и выполняет исходные 31 роль. Список и порядок ролей определены в [workstation.yml](ansible/playbooks/workstation.yml). Существующие `prepare_system.yml` и `mirrors-update.yml` остаются отдельными исходными playbooks вне этой цепочки.
+На минимальном Arch без Python `workstation.yml` сначала устанавливает Python ролью `python_bootstrap` (только модуль `raw`), затем собирает facts и выполняет исходные 31 роль. Список и порядок ролей определены в [workstation.yml](ansible/playbooks/workstation.yml). Существующие `prepare_system.yml` и `mirrors-update.yml` остаются отдельными исходными playbooks вне этой цепочки.
 
 ## Разработка и повторное применение
 

@@ -1,0 +1,20 @@
+---
+# Only the raw module and no facts: everything else needs the Python this role installs.
+
+- name: Probe Python without requiring Python
+  ansible.builtin.raw: "test -x {{ python_bootstrap_interpreter }}"
+  become: false
+  register: _python_bootstrap_probe
+  changed_when: false
+  failed_when: _python_bootstrap_probe.rc not in [0, 1]
+  check_mode: false
+
+# The keyring exception is immediately followed by a full Arch upgrade.
+- name: Install Python on a bare Arch target
+  ansible.builtin.raw: >-
+    test -f /etc/arch-release &&
+    pacman -Sy --needed --noconfirm archlinux-keyring &&
+    pacman -Su --needed --noconfirm {{ python_bootstrap_packages | join(' ') }}
+  register: _python_bootstrap_install
+  when: _python_bootstrap_probe.rc == 1
+  changed_when: _python_bootstrap_install.rc == 0

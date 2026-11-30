@@ -14,6 +14,7 @@
 # - Arch builds linux from the stable tag plus linux-v<ver>-arch<N>.patch
 #   (https://gitlab.archlinux.org/archlinux/packaging/packages/linux PKGBUILD); that patch leaves
 #   drivers/gpu/drm/vmwgfx untouched (checked for 7.3.6-arch1), so the stable tag's vmwgfx is Arch's.
+# - Arch's linux-lts adds no vmwgfx patch to the stable release either (checked for 6.18.65-1).
 - name: "VirtualBox: Patched vmwgfx for the hardware cursor"
   vars:
     _vm_vmwgfx_kernel: "{{ ansible_facts['kernel'] }}"
@@ -30,8 +31,11 @@
       register: _vm_vmwgfx_stamp_file
       failed_when: false
 
+    # Nothing is built in check mode, so there is nothing to install either.
     - name: "VirtualBox: Build vmwgfx with the cursor fix"
-      when: (_vm_vmwgfx_stamp_file.content | default('') | b64decode | trim) != _vm_vmwgfx_stamp
+      when:
+        - (_vm_vmwgfx_stamp_file.content | default('') | b64decode | trim) != _vm_vmwgfx_stamp
+        - not ansible_check_mode
       block:
         - name: "VirtualBox: Install vmwgfx build dependencies"
           ansible.builtin.package:

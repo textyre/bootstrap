@@ -10,7 +10,17 @@
 - name: Prepare system
   hosts: workstations
   become: true
-  gather_facts: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Python on the target
+      ansible.builtin.import_role:
+        name: python_bootstrap
+      tags: [always]
+
+    - name: Gather facts
+      ansible.builtin.setup:
+      tags: [always]
 
   roles:
     - role: bootloader
