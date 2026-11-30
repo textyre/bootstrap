@@ -12,5 +12,4 @@
   ansible.builtin.set_fact:
     _nvm_node: >-
       {{ nvm_node_version if nvm_node_version != 'latest'
-         else (_nvm_index.content.splitlines() | map('split', '\t') | map('first')
-               | select('match', nvm_node_version_pattern) | first) }}
+         else (_nvm_index.content | regex_findall(nvm_node_release_pattern) | first) }}
