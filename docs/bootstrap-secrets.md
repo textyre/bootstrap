@@ -73,7 +73,7 @@ use `ara-manage runserver 127.0.0.1:8000` inside the current service task; no
 Swarm port is published. See [Ansible commands](../ansible/README.md).
 
 The image packages public `/opt/bootstrap/ansible` source. Local edits require
-a new image publication and explicit image/controller replacement. Existing
+a new image publication; the next run pulls it. Existing
 VMs do not adopt changed cloud-init or convert an old standalone container into
 a Swarm service on repeated `openstrap run`. VM recreation is a separate action.
 
