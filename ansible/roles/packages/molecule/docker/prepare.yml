@@ -4,9 +4,12 @@
   become: true
   gather_facts: true
   tasks:
-    - name: Update pacman package cache
+    # As system_update does before the packages role: installing into an image older than the
+    # repositories is a partial upgrade, which pacman refuses when a library changes its soname.
+    - name: Upgrade Arch
       community.general.pacman:
         update_cache: true
+        upgrade: true
       when: ansible_facts['os_family'] == 'Archlinux'
 
     - name: Update apt package cache
