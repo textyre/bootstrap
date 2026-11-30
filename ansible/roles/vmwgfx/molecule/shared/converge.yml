@@ -6,6 +6,6 @@
   vars_files: [vars.yml]
   pre_tasks:
     - name: Choose the kernel
-      ansible.builtin.import_tasks: kernel.yml
+      ansible.builtin.import_tasks: tasks/kernel.yml
   roles:
     - role: vmwgfx

@@ -57,4 +57,4 @@
       '{{ _vmwgfx_tag_header | join("; ") }}'.
     quiet: true
   vars:
-    _vmwgfx_tag_header: "{{ _vmwgfx_tag_object.stdout_lines[:_vmwgfx_tag_object.stdout_lines.index('')] }}"
+    _vmwgfx_tag_header: "{{ (_vmwgfx_tag_object.stdout.split('\n\n') | first).splitlines() }}"

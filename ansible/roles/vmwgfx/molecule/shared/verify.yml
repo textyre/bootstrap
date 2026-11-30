@@ -8,7 +8,7 @@
     _vmwgfx_test_kernel: "{{ vmwgfx_kernel | default(ansible_facts['kernel']) }}"
   tasks:
     - name: Choose the kernel
-      ansible.builtin.import_tasks: kernel.yml
+      ansible.builtin.import_tasks: tasks/kernel.yml
 
     - name: Verify the Arch build
       when: ansible_facts['os_family'] == 'Archlinux'
