@@ -17,6 +17,8 @@ greeter_nody_build_user: "{{ yay_builder_user | default('aur_builder') }}"
 greeter_nody_build_node: "20"
 greeter_nody_nvm_version: "{{ nvm_version | default('v0.41.0') }}"
 greeter_nody_keep_build_node: false
+# What node-gtk compiles against. git and base-devel are the packages role's.
+greeter_nody_build_packages: [gobject-introspection, cairo]
 # npm 12 blocks dependency install scripts unless they are approved; the build needs these.
 greeter_nody_npm_allow_scripts:
   - electron@27.3.11

@@ -79,13 +79,16 @@
           changed_when: false
           failed_when: false
 
-        - name: "VirtualBox: Check that a fix which does not apply is already in the kernel"
+        # Neither direction applies on a kernel older than the regression: there is nothing to fix.
+        - name: "VirtualBox: Check whether a fix which does not apply is already in the kernel"
           ansible.builtin.command:
             argv: [git, -C, "{{ _vm_vmwgfx_src }}", apply, -R, --check, "{{ vm_vbox_vmwgfx_build_dir }}/patches/{{ item.item }}"]
           loop: "{{ _vm_vmwgfx_forward.results | selectattr('rc', 'ne', 0) | list }}"
           loop_control:
             label: "{{ item.item }}"
+          register: _vm_vmwgfx_reverse
           changed_when: false
+          failed_when: false
 
         - name: "VirtualBox: Apply the fixes the kernel lacks"
           ansible.builtin.command:
@@ -119,14 +122,6 @@
             state: absent
           when: _vm_vmwgfx_forward.results | selectattr('rc', 'eq', 0) | list | length == 0
 
-        - name: "VirtualBox: Record which vmwgfx build is installed"
-          ansible.builtin.copy:
-            dest: "{{ _vm_vmwgfx_updates }}/vmwgfx.bootstrap"
-            content: "{{ _vm_vmwgfx_stamp }}\n"
-            owner: root
-            group: root
-            mode: "0644"
-
         - name: "VirtualBox: Update module dependencies"
           ansible.builtin.command:
             argv: [depmod, -a, "{{ _vm_vmwgfx_kernel }}"]
@@ -139,13 +134,24 @@
             argv: [mkinitcpio, -P]
           changed_when: true
 
+        # Last: a run that stopped before this point builds again.
+        - name: "VirtualBox: Record which vmwgfx build is installed"
+          ansible.builtin.copy:
+            dest: "{{ _vm_vmwgfx_updates }}/vmwgfx.bootstrap"
+            content: "{{ _vm_vmwgfx_stamp }}\n"
+            owner: root
+            group: root
+            mode: "0644"
+
         - name: "VirtualBox: Report that vmwgfx takes effect after a reboot"
           ansible.builtin.debug:
             msg: >-
               vmwgfx for {{ _vm_vmwgfx_kernel }}:
               {{ 'built with ' ~ (_vm_vmwgfx_forward.results | selectattr('rc', 'eq', 0) | map(attribute='item') | join(', '))
                  if (_vm_vmwgfx_forward.results | selectattr('rc', 'eq', 0) | list | length > 0)
-                 else 'the kernel already carries the fixes; the role build was removed' }}.
+                 else ('the kernel already carries the fixes; no build of the role is installed'
+                       if (_vm_vmwgfx_reverse.results | rejectattr('rc', 'eq', 0) | list | length == 0)
+                       else 'the fixes do not apply to this kernel; no build of the role is installed') }}.
               The running module changes after the next reboot.
 
       always:

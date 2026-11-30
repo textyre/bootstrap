@@ -1,0 +1,67 @@
+---
+# A Node that only root can change. LightDM runs the ctOS greeter helper (`/usr/bin/env node`) as
+# root, so /usr/local/bin/node must not lead into the user's ~/.nvm, which the user can rewrite.
+
+- name: Check whether root's Node {{ _nvm_node }} is installed
+  ansible.builtin.stat:
+    path: "{{ nvm_root_node_dir }}/{{ _nvm_node }}/bin/node"
+  register: _nvm_root_node
+
+- name: Install root's Node {{ _nvm_node }}
+  when:
+    - not _nvm_root_node.stat.exists
+    - not ansible_check_mode
+  vars:
+    _nvm_root_archive: "node-{{ _nvm_node }}-linux-{{ nvm_root_node_architectures[ansible_facts['architecture']] }}.tar.gz"
+  block:
+    - name: Download Node from nodejs.org
+      ansible.builtin.get_url:
+        url: "{{ nvm_node_dist_url }}/{{ _nvm_node }}/{{ _nvm_root_archive }}"
+        dest: "/var/tmp/{{ _nvm_root_archive }}"
+        checksum: "sha256:{{ nvm_node_dist_url }}/{{ _nvm_node }}/SHASUMS256.txt"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Create the directory of that version
+      ansible.builtin.file:
+        path: "{{ nvm_root_node_dir }}/{{ _nvm_node }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Unpack Node
+      ansible.builtin.unarchive:
+        src: "/var/tmp/{{ _nvm_root_archive }}"
+        dest: "{{ nvm_root_node_dir }}/{{ _nvm_node }}"
+        remote_src: true
+        owner: root
+        group: root
+        extra_opts: [--strip-components=1]
+
+    - name: Remove the downloaded archive
+      ansible.builtin.file:
+        path: "/var/tmp/{{ _nvm_root_archive }}"
+        state: absent
+
+- name: Link root's Node into the system path
+  ansible.builtin.file:
+    src: "{{ nvm_root_node_dir }}/{{ _nvm_node }}/bin/node"
+    dest: /usr/local/bin/node
+    state: link
+    force: true
+
+- name: Find the versions of root's Node
+  ansible.builtin.find:
+    paths: "{{ nvm_root_node_dir }}"
+    file_type: directory
+  register: _nvm_root_versions
+
+- name: Remove the earlier versions of root's Node
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _nvm_root_versions.files | rejectattr('path', 'eq', nvm_root_node_dir ~ '/' ~ _nvm_node) | list }}"
+  loop_control:
+    label: "{{ item.path }}"

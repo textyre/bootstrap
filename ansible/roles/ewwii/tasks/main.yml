@@ -22,11 +22,15 @@
 
     - name: Decide whether to build
       ansible.builtin.set_fact:
-        _ewwii_head: "{{ (_ewwii_remote.stdout.split() | first)[:7] }}"
-        _ewwii_current: "{{ _ewwii_installed.rc == 0 and _ewwii_installed.stdout.endswith('.g' ~ (_ewwii_remote.stdout.split() | first)[:7] ~ '-1') }}"
+        _ewwii_head: "{{ _ewwii_remote.stdout.split() | first }}"
+        _ewwii_installed_commit: >-
+          {{ _ewwii_installed.stdout | regex_findall(ewwii_version_commit_pattern) | first | default('') }}
 
+    # Nothing is built in check mode, so there is nothing to install either.
     - name: Build and install ewwii {{ _ewwii_head }}
-      when: not (_ewwii_current | bool)
+      when:
+        - _ewwii_installed_commit | length == 0 or not _ewwii_head.startswith(_ewwii_installed_commit)
+        - not ansible_check_mode
       block:
         - name: Install ewwii's build and runtime dependencies
           community.general.pacman:
@@ -47,7 +51,12 @@
           ansible.builtin.set_fact:
             _ewwii_dir: "{{ ansible_facts['getent_passwd'][ewwii_build_user][4] }}/build/ewwii-git"
 
-        - name: Clone the AUR package afresh
+        - name: Remove the remains of an earlier build
+          ansible.builtin.file:
+            path: "{{ _ewwii_dir }}"
+            state: absent
+
+        - name: Clone the AUR package
           ansible.builtin.git:
             repo: "{{ ewwii_aur_url }}"
             dest: "{{ _ewwii_dir }}"
@@ -60,27 +69,34 @@
         - name: Give the package a pkgver() that needs no tag
           ansible.builtin.replace:
             path: "{{ _ewwii_dir }}/PKGBUILD"
-            regexp: '^  git describe --long --tags .*$'
-            replace: "  {{ ewwii_pkgver }}"
+            regexp: '(?ms)^pkgver\(\) \{.*?^\}$'
+            replace: "{{ lookup('ansible.builtin.file', 'pkgver.sh') }}"
+
+        - name: Build the commit that was read, from the configured repository
+          ansible.builtin.replace:
+            path: "{{ _ewwii_dir }}/PKGBUILD"
+            regexp: '^source=.*$'
+            replace: 'source=("ewwii::git+{{ ewwii_repository }}#commit={{ _ewwii_head }}")'
 
         - name: Build ewwii with makepkg
-          ansible.builtin.shell: |
-            set -eu
-            cd "{{ _ewwii_dir }}"
-            rm -f ./*.pkg.tar.zst
-            makepkg --noconfirm --cleanbuild --force >/dev/null
-            # makepkg may also split off ewwii-git-debug; ewwii is the package of its own name.
-            ls "$PWD"/ewwii-git-[0-9]*.pkg.tar.zst
-          args:
-            executable: /bin/bash
+          ansible.builtin.command:
+            cmd: makepkg --noconfirm --cleanbuild --force
+            chdir: "{{ _ewwii_dir }}"
           become: true
           become_user: "{{ ewwii_build_user }}"
-          register: _ewwii_build
           changed_when: true
+
+        # makepkg may also split off ewwii-git-debug; ewwii is the package of its own name.
+        - name: Find the built package
+          ansible.builtin.find:
+            paths: "{{ _ewwii_dir }}"
+            patterns: "ewwii-git-[0-9]*.pkg.tar.zst"
+          register: _ewwii_build
+          failed_when: _ewwii_build.matched != 1
 
         - name: Install the built package
           ansible.builtin.command:
-            argv: [pacman, -U, --noconfirm, "{{ _ewwii_build.stdout_lines | last }}"]
+            argv: [pacman, -U, --noconfirm, "{{ _ewwii_build.files[0].path }}"]
           changed_when: true
 
         - name: Remove a debug package of the build

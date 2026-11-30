@@ -15,7 +15,7 @@ packages_archlinux_from_packages: >-
      + packages_desktop
      + packages_webview_desktop
      + packages_graphics
-     + packages_session | difference(['nodejs'])
+     + packages_session
      + packages_terminal
      + packages_fonts
      + packages_theming

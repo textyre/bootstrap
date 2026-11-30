@@ -1,3 +1,21 @@
 ---
 - name: Prepare Vagrant guest
   ansible.builtin.import_playbook: ../../../../molecule/shared/prepare-vagrant.yml
+
+# What the workstation playbook gives the role before it runs.
+- name: Prepare the nody-greeter build
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Install the build tools of the packages role
+      community.general.pacman:
+        name: [base-devel, git, sudo]
+        state: present
+      when: ansible_facts['os_family'] == 'Archlinux'
+
+    - name: Create the AUR build user
+      ansible.builtin.include_role:
+        name: yay
+        tasks_from: setup-aur-builder.yml
+      when: ansible_facts['os_family'] == 'Archlinux'

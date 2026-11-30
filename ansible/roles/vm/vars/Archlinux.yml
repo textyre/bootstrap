@@ -25,5 +25,9 @@ vm_vbox_lts_kernel_support: true
 vm_vbox_kernel_header_packages:
   - "{{ 'linux-lts-headers' if '-lts' in ansible_kernel else 'linux-headers' }}"
 
+# Kernels vmwgfx is rebuilt for: Arch's linux, built from the stable tag its version names. Not
+# linux-lts, linux-zen or linux-hardened.
+vm_vbox_vmwgfx_kernel_pattern: '[0-9.]+-arch[0-9]+-[0-9]+$'
+
 vm_vbox_lightdm_resize_packages:
   - xdotool

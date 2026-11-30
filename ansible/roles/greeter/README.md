@@ -14,9 +14,8 @@ The artifact owns everything required by the ctOS greeter, including its theme,
 runtime configuration, metadata, and machine-information helper.
 The `packages` and `lightdm` roles remain responsible for installing the greeter
 runtime and managing the display manager.
-The ctOS system-information helper uses `/usr/bin/env node`. On Arch that is the
-newest stable Node from nvm, linked as `/usr/local/bin/node` by the `nvm` role;
-elsewhere the `packages_session` list installs `nodejs`.
+The ctOS system-information helper uses `/usr/bin/env node`. That is the
+root-owned Node the `nvm` role installs and links as `/usr/local/bin/node`.
 
 ## nody-greeter (Arch)
 

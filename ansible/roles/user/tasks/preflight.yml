@@ -11,6 +11,7 @@
   ansible.builtin.getent:
     database: shadow
     key: "{{ user_owner.name }}"
+    fail_key: false   # the role may be about to create the owner
   when: user_manage_password_aging | bool
   tags: [always]
 
@@ -35,5 +36,9 @@
       The password of {{ user_owner.name }} is {{ _user_preflight_age }} days old, within the
       {{ user_owner.password_max_age }} days set for it.
     quiet: true
-  when: user_manage_password_aging | bool
+  # A negative maximum age turns the expiry off.
+  when:
+    - user_manage_password_aging | bool
+    - ansible_facts['getent_shadow'][user_owner.name] is not none
+    - user_owner.password_max_age | int >= 0
   tags: [always]

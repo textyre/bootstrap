@@ -1,14 +1,16 @@
 ---
 # What OpenStrap runs: the documented order in one playbook, since OpenStrap runs one.
 #   prepare_system.yml  -> bootloader and full upgrade (system_update)
-#   reboot boundary     -> system_update requires it: an upgraded kernel's modules are not loadable
-#                          until the machine boots it (the vm role's Guest Additions need them)
+#   reboot boundary     -> only after an upgrade that requires it: an upgraded kernel's modules are
+#                         not loadable until the machine boots it (the vm role's Guest Additions
+#                         need them)
 #   workstation.yml     -> the workstation itself
 #
 #   openstrap run --local --host-port 2251
 
-# prepare_system.yml gathers facts, which needs Python; a bare Arch clone may not have it yet.
-- name: Python for Ansible
+# Ansible itself runs on the control plane. Its modules run on the target and need Python there; a
+# bare Arch clone may have none. The raw module needs no Python on the target, so it installs it.
+- name: Python on the target
   hosts: workstations
   become: true
   gather_facts: false
@@ -49,9 +51,24 @@
   become: true
   gather_facts: false
   tasks:
-    - name: Reboot after the system upgrade
+    # pacman removes the running kernel's package files when it upgrades that kernel.
+    - name: Check that the running kernel is still installed
+      ansible.builtin.stat:
+        path: "/usr/lib/modules/{{ ansible_facts['kernel'] }}/vmlinuz"
+      register: _site_running_kernel
+      when: ansible_facts['os_family'] == 'Archlinux'
+
+    - name: Check whether the distribution asks for a reboot
+      ansible.builtin.stat:
+        path: /run/reboot-required
+      register: _site_reboot_required
+
+    - name: Reboot when the upgrade requires it
       ansible.builtin.reboot:
         reboot_timeout: 900
+      when: >-
+        _site_reboot_required.stat.exists
+        or (_site_running_kernel is not skipped and not _site_running_kernel.stat.exists)
 
 - name: Workstation
   ansible.builtin.import_playbook: workstation.yml

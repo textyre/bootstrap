@@ -3,20 +3,24 @@
 #
 # Its PKGBUILD asks for nodejs<21 to build (Electron 27); at run time it carries Electron's own Node.
 # makepkg runs with --nodeps, since no pacman package provides that Node any more: the build user's
-# nvm gives it, and the package's runtime dependencies are installed by pacman first.
+# nvm gives it. pacman -U installs the package's runtime dependencies.
 
 - name: Read the installed nody-greeter
   ansible.builtin.command: pacman -Q nody-greeter
   register: _greeter_nody_installed
   changed_when: false
   failed_when: false
+  check_mode: false
 
+# Nothing is built in check mode, so there is nothing to install either.
 - name: Build and install nody-greeter
-  when: _greeter_nody_installed.stdout != 'nody-greeter ' ~ greeter_nody_package_version
+  when:
+    - _greeter_nody_installed.stdout != 'nody-greeter ' ~ greeter_nody_package_version
+    - not ansible_check_mode
   block:
-    - name: Install nody-greeter's runtime and build dependencies
+    - name: Install the libraries nody-greeter is built against
       community.general.pacman:
-        name: [lightdm, gobject-introspection, cairo, xorg-xsetroot, git, python, base-devel]
+        name: "{{ greeter_nody_build_packages }}"
         state: present
 
     - name: Read the build user's home
@@ -38,7 +42,12 @@
       become: true
       become_user: "{{ greeter_nody_build_user }}"
 
-    - name: Clone the AUR package afresh
+    - name: Remove the remains of an earlier build
+      ansible.builtin.file:
+        path: "{{ _greeter_nody_dir }}"
+        state: absent
+
+    - name: Clone the AUR package
       ansible.builtin.git:
         repo: "{{ greeter_nody_aur_url }}"
         dest: "{{ _greeter_nody_dir }}"
@@ -54,30 +63,37 @@
         owner: "{{ greeter_nody_build_user }}"
         mode: "0600"
 
-    - name: Build nody-greeter with nvm's Node {{ greeter_nody_build_node }}
-      ansible.builtin.shell: |
-        set -eu
-        export NVM_DIR="$HOME/.nvm"
-        . "$NVM_DIR/nvm.sh"
-        nvm install "{{ greeter_nody_build_node }}" >/dev/null
-        nvm use "{{ greeter_nody_build_node }}" >/dev/null
-        cd "{{ _greeter_nody_dir }}"
-        rm -f ./*.pkg.tar.zst
-        makepkg --nodeps --noconfirm --cleanbuild --force >/dev/null
-        # makepkg may also split off nody-greeter-debug; the greeter is the package of its own name.
-        ls "$PWD"/nody-greeter-[0-9]*.pkg.tar.zst
+    - name: Install the build's Node {{ greeter_nody_build_node }}
+      ansible.builtin.shell: . "{{ _greeter_nody_home }}/.nvm/nvm.sh" --no-use && nvm install "{{ greeter_nody_build_node }}"
       args:
         executable: /bin/bash
       become: true
       become_user: "{{ greeter_nody_build_user }}"
-      register: _greeter_nody_build
       changed_when: true
+
+    - name: Build nody-greeter with that Node
+      ansible.builtin.command:
+        argv: ["{{ _greeter_nody_home }}/.nvm/nvm-exec", makepkg, --nodeps, --noconfirm, --cleanbuild, --force]
+        chdir: "{{ _greeter_nody_dir }}"
+      environment:
+        NODE_VERSION: "{{ greeter_nody_build_node }}"
+      become: true
+      become_user: "{{ greeter_nody_build_user }}"
+      changed_when: true
+
+    # makepkg may also split off nody-greeter-debug; the greeter is the package of its own name.
+    - name: Find the built package
+      ansible.builtin.find:
+        paths: "{{ _greeter_nody_dir }}"
+        patterns: "nody-greeter-[0-9]*.pkg.tar.zst"
+      register: _greeter_nody_build
+      failed_when: _greeter_nody_build.matched != 1
 
     # The ctOS artifact deployed next replaces nody-greeter's /etc/lightdm/web-greeter.yml with its
     # own; on a reinstall or upgrade that file is already there, and the artifact puts it back after.
     - name: Install the built package
       ansible.builtin.command:
-        argv: [pacman, -U, --noconfirm, --overwrite, /etc/lightdm/web-greeter.yml, "{{ _greeter_nody_build.stdout_lines | last }}"]
+        argv: [pacman, -U, --noconfirm, --overwrite, /etc/lightdm/web-greeter.yml, "{{ _greeter_nody_build.files[0].path }}"]
       changed_when: true
 
     - name: Remove a debug package of an earlier build
@@ -86,12 +102,7 @@
         state: absent
 
     - name: Remove the build's Node {{ greeter_nody_build_node }}
-      ansible.builtin.shell: |
-        set -eu
-        export NVM_DIR="$HOME/.nvm"
-        . "$NVM_DIR/nvm.sh"
-        nvm deactivate >/dev/null 2>&1 || true
-        nvm uninstall "{{ greeter_nody_build_node }}" >/dev/null
+      ansible.builtin.shell: . "{{ _greeter_nody_home }}/.nvm/nvm.sh" --no-use && nvm uninstall "{{ greeter_nody_build_node }}"
       args:
         executable: /bin/bash
       become: true

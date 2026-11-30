@@ -79,7 +79,8 @@ tag (`7.3.6-arch1-1` -> `v7.3.6`) with the patch in `files/vmwgfx/`, installs it
 `/usr/lib/modules/<kernel>/updates/vmwgfx.ko`, records the build in `vmwgfx.bootstrap` next
 to it, runs `depmod` and `mkinitcpio -P`. The new module is loaded after the next reboot.
 When the kernel already carries the fix, the patch only applies in reverse and the role
-removes its module. Each new kernel gets its own build on the next run.
+removes its module; a kernel the patch applies to in neither direction is left as it is. Only the
+kernels of `vm_vbox_vmwgfx_kernel_pattern` are rebuilt. Each new kernel gets its own build on the next run.
 
 ### VMware
 

@@ -63,8 +63,8 @@
     - role: packages
       tags: [packages, install]
 
-    # Node: the newest stable release through nvm, also linked as /usr/local/bin/node for the ctOS
-    # greeter helper. The system keeps no Node package; nody-greeter's build Node is the greeter role's.
+    # Node: the newest stable release through nvm, and the same version owned by root as
+    # /usr/local/bin/node for the ctOS greeter helper. nody-greeter's build Node is the greeter role's.
     - role: nvm
       tags: [nvm, development]
 
