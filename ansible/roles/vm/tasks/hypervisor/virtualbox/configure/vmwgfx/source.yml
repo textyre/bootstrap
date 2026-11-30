@@ -1,7 +1,7 @@
 ---
 - name: "VirtualBox: Install the running kernel's headers and gpg"
   ansible.builtin.package:
-    name: "{{ vm_vbox_kernel_header_packages + ['gnupg'] }}"
+    name: "{{ vm_vbox_kernel_header_packages + vm_vbox_vmwgfx_packages }}"
     state: present
 
 # Only root can enter it: root builds a kernel module from what is in it.
