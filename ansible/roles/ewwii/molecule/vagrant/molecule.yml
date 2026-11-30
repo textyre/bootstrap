@@ -8,7 +8,7 @@ platforms:
   - name: arch-vm
     box: arch-base
     box_url: https://github.com/textyre/arch-images/releases/latest/download/arch-base.box
-    memory: 2048
+    memory: 4096   # rustc compiling gtk4 needs more than 2 GiB
     cpus: 2
   - name: ubuntu-base
     box: ubuntu-base
