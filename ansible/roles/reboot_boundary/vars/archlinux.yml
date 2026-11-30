@@ -1,0 +1,3 @@
+---
+# pacman removes the running kernel's package files when it upgrades that kernel.
+reboot_boundary_kernel_file: "/usr/lib/modules/{{ ansible_facts['kernel'] }}/vmlinuz"

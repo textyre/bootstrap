@@ -11,6 +11,11 @@ ansible/**
 !ansible/playbooks/
 ansible/playbooks/**
 !ansible/playbooks/workstation.yml
+!ansible/playbooks/prepare_system.yml
+!ansible/playbooks/site.yml
+!ansible/playbooks/vmwgfx.yml
+!ansible/playbooks/tasks/
+!ansible/playbooks/tasks/**
 !ansible/roles/
 !ansible/roles/**
 !ansible/callback_plugins/

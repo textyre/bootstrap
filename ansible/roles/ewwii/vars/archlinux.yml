@@ -1,0 +1,8 @@
+---
+ewwii_package: ewwii-git
+ewwii_package_paths: [usr/bin/ewwii]   # the files the built package may hold
+ewwii_conflicts: [ewwii-bin, ewwii]
+# makedepends of the AUR package that no other role installs; makepkg checks them.
+ewwii_build_packages: [rust, gtk-layer-shell]
+# pkgver() ends the version with .g<commit>.
+ewwii_version_commit_pattern: '\.g([0-9a-f]+)(?:-[0-9]+)?$'

@@ -1,0 +1,23 @@
+---
+# The documented order in one playbook, for a runner that starts one:
+#   prepare_system.yml  -> bootloader and full upgrade (system_update)
+#   reboot_boundary     -> a reboot, when the upgrade requires it
+#   workstation.yml     -> the workstation itself
+#   vmwgfx.yml          -> the hardware-cursor fix, and its reboot when the module changed
+
+- name: Prepare system
+  ansible.builtin.import_playbook: prepare_system.yml
+
+- name: Reboot boundary
+  hosts: workstations
+  become: true
+  gather_facts: false
+  roles:
+    - role: reboot_boundary
+      tags: [system_update, packages, upgrade, prepare]
+
+- name: Workstation
+  ansible.builtin.import_playbook: workstation.yml
+
+- name: Vmwgfx
+  ansible.builtin.import_playbook: vmwgfx.yml

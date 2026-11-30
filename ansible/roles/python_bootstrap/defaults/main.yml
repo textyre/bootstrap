@@ -1,0 +1,3 @@
+---
+# Python on the target, for Ansible's modules. They run there; Ansible itself runs on the control plane.
+python_bootstrap_interpreter: /usr/bin/python3

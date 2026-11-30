@@ -9,14 +9,13 @@ AUR helper installation and AUR package management backend for Arch Linux.
 - [x] Installs build dependencies (`base-devel`, `git`, `go`)
 - [x] Checks if yay is already usable by `aur_builder` and validates shared libraries (`ldd`) to detect breakage after Go upgrades
 - [x] Builds yay from source via `makepkg` as `aur_builder` (clones from AUR, compiles, installs via `pacman -U`)
-- [x] Cleans up build artifacts (`/tmp/yay_build_*`) in an `always:` block
+- [x] Cleans up build artifacts (`/var/tmp/yay_build_*`) in an `always:` block
 - [x] Supports split execution: setup-only or AUR-install-only via role flags
 - [x] Optionally installs AUR packages via `kewlfft.aur.aur` with `use: yay`
 - [x] Forces unattended AUR installs through yay menu answers
   (`--answerclean None`, `--answerdiff None`, `--answeredit None`,
   `--answerupgrade None`, `--removemake`)
 - [x] Optionally removes conflicting official packages before AUR installs
-- [x] Configures the AUR builder npm install-script allowlist for Node-based packages
 - [x] Validates AUR vs official package conflicts via `validate-aur-conflicts.sh`
 
 ## Variables
@@ -24,15 +23,16 @@ AUR helper installation and AUR package management backend for Arch Linux.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `yay_source_url` | `https://aur.archlinux.org/yay.git` | AUR git repo URL |
+| `yay_aur_ref` | a commit | AUR commit of the PKGBUILD yay is built from |
 | `yay_manage_setup` | `true` | Run setup phase (`aur_builder`, sudoers, yay binary) |
 | `yay_manage_aur_packages` | `true` | Run AUR package installation phase |
 | `yay_builder_user` | `aur_builder` | Dedicated non-root build user name |
+| `yay_aur_build_user` | `aur_build` | Builds the AUR packages of other roles; no sudo |
 | `yay_builder_sudoers_file` | `yay-aur-builder` | Sudoers drop-in filename in `/etc/sudoers.d/` |
 | `yay_build_deps` | `[base-devel, git, go]` | Packages required to build yay from source |
 | `yay_packages_aur` | `[]` | AUR packages to install (empty = skip AUR package management) |
 | `yay_packages_aur_remove_conflicts` | `[]` | Official packages to remove before AUR installs |
 | `yay_packages_official` | `[]` | Official packages list (used for conflict validation) |
-| `yay_npm_allow_scripts` | `[]` | Pinned npm dependencies permitted to run install scripts during AUR builds |
 
 ## Supported platforms
 
@@ -84,7 +84,7 @@ Verify assertions (14 total):
 9. `yay` binary at `/usr/bin/yay`
 10. `aur_builder` can run `yay --version`
 11. No broken shared libs (`ldd /usr/bin/yay`)
-12. No leftover `/tmp/yay_build_*` directories
+12. No leftover `/var/tmp/yay_build_*` directories
 13. AUR packages installed (`pacman -Q`, conditional)
 14. `aur_builder` can execute `yay --version` in the functional check
 
@@ -104,3 +104,39 @@ adds explicit menu answers so a VM run cannot wait forever after downloading an
 AUR package.
 
 **Split role usage:** `package_manager` calls this role with `yay_manage_setup: true` and `yay_manage_aur_packages: false`; `packages` calls it the other way around after official packages are installed.
+
+## Building one AUR package
+
+`tasks_from: build-aur-package.yml` builds one AUR package for another role as `yay_aur_build_user`
+(no sudo, created by the entry) in a home of its own, and root installs it once it is checked. The
+build directory is always removed. The caller decides whether a build is needed and passes:
+
+| Parameter | Default | Description |
+|---|---|---|
+| `yay_aur_build_name` | required | Package name |
+| `yay_aur_build_url`, `yay_aur_build_ref` | required | The PKGBUILD's repository and commit |
+| `yay_aur_build_paths` | required | Regular expressions of the only files the package may hold: of the whole path, or, ending with `/`, of their directory |
+| `yay_aur_build_contents` | `{}` | `{path: sha256}` of files root runs or reads |
+| `yay_aur_build_user_for` | `yay_aur_build_user` | Who builds it |
+| `yay_aur_build_pkgbuild_edits` | `[]` | `{name, regexp, replace}`; each must change the PKGBUILD |
+| `yay_aur_build_wrapper`, `yay_aur_build_makepkg_args` | `[]` | Command around makepkg, its arguments |
+| `yay_aur_build_environment` | `{}` | Environment of the build |
+| `yay_aur_build_conflicts` | `[]` | Packages removed once the replacement is checked |
+| `yay_aur_build_pacman_args` | `""` | Arguments of the installation |
+
+Root unpacks the package into a directory only it can enter, checks what was unpacked and installs a
+package made of exactly that (`tasks/install-aur-package.yml`, `filter_plugins/aur_package.py`). It
+refuses a file outside `yay_aur_build_paths` (an install script is one), metadata that is no plain
+file, control characters in a name, a directory that is neither
+inside them nor a parent of such a file, anything but files, directories and links, a hard link,
+setuid or setgid, write access for the group or others, another owner than root, extended attributes
+(file capabilities, ACLs), another package name (as pacman reads it), and content other than `yay_aur_build_contents`.
+
+What stays open:
+
+- The other files are built from code the build downloads (npm and cargo dependencies). Whoever runs
+  such a program runs that code: `lightdm` runs nody-greeter, the user runs ewwii. A root that runs
+  one of them, or sources a file of theirs, runs it too.
+- A process a build leaves running as `yay_aur_build_user` can reach the next build of that user.
+- `yay` is built by `yay_builder_user`, who also runs it and may run pacman as root. Its AUR commit is
+  pinned, which pins its source archive, whose `go.sum` pins its dependencies.

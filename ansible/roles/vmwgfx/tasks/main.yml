@@ -1,0 +1,48 @@
+---
+# Linux vmwgfx since commit d5ed8749168a ("enforce cursor size limits for MOB cursors", Linux 7.2)
+# reads SVGA_REG_CURSOR_MAX_DIMENSION for cursors on devices without SVGA_CAP2_CURSOR_MOB too. Such
+# a device (VirtualBox before 7.2.8) leaves that register at zero, so every cursor image is
+# rejected ("Cursor dimensions (64, 64) exceed device max 0") and Xorg draws a software cursor
+# into each frame, which lags behind any animation on the screen.
+# Mainline commit 6baeb251d709 ("validate GB-only cursor command limits", Linux 7.4, Cc: stable)
+# fixes it. Until the running kernel carries it, this role builds vmwgfx from that kernel's stable
+# tag with the fix and installs it under updates/, which depmod searches first. Once the kernel
+# carries the fix the patch no longer applies forward, and the role removes its module.
+# Sources:
+# - https://github.com/torvalds/linux/commit/6baeb251d709d5f31f2a0ae89ca5ca054d0e04e7
+# - https://github.com/torvalds/linux/commit/d5ed8749168a
+# - Arch builds linux from the stable tag plus linux-v<ver>-arch<N>.patch
+#   (https://gitlab.archlinux.org/archlinux/packaging/packages/linux PKGBUILD); that patch leaves
+#   drivers/gpu/drm/vmwgfx untouched (checked for 7.3.6-arch1), so the stable tag's vmwgfx is Arch's.
+# - Arch's linux-lts adds no vmwgfx patch to the stable release either (checked for 6.18.65-1).
+# validate -> state -> source, patch, build -> install -> refresh -> verify -> report
+# The reboot that loads a changed module is tasks/reboot.yml (playbooks/vmwgfx.yml).
+
+- name: Validate the vmwgfx role
+  ansible.builtin.include_tasks: validate.yml
+  tags: [vmwgfx]
+
+- name: Bring vmwgfx to its state
+  ansible.builtin.include_tasks: apply.yml
+  when: _vmwgfx_applies
+  tags: [vmwgfx]
+
+- name: Record the vmwgfx phase
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_phase.yml
+  vars:
+    common_rpt_fact: "_vmwgfx_phases"
+    common_rpt_phase: "Hardware cursor"
+    common_rpt_status: "{{ 'done' if _vmwgfx_applies else 'skip' }}"
+    common_rpt_detail: "{{ _vmwgfx_tag if _vmwgfx_applies else 'not for this machine' }}"
+  tags: [vmwgfx, report]
+
+- name: Render the vmwgfx execution report
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_render.yml
+  vars:
+    common_rpt_fact: "_vmwgfx_phases"
+    common_rpt_title: "vmwgfx"
+  tags: [vmwgfx, report]

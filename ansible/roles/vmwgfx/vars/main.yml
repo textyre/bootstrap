@@ -1,0 +1,33 @@
+---
+_vmwgfx_supported_os: [Archlinux, Debian, RedHat, Void, Gentoo]
+
+# Mainline commits (files/) applied to the kernel's stable tag until that kernel carries them.
+# Source: https://github.com/torvalds/linux/commit/6baeb251d709d5f31f2a0ae89ca5ca054d0e04e7
+vmwgfx_patches:
+  - 0001-drm-vmwgfx-validate-GB-only-cursor-command-limits.patch
+# Keys a stable tag must be signed with (files/keys/, from kernel.org's pgpkeys.git): Greg
+# Kroah-Hartman's stable release signing key, which signs v7.3.6 and v6.18.65.
+vmwgfx_tag_keys: [647F28654894E3BD457199BE38DBBDC86092693E.asc]
+vmwgfx_source_dir: drivers/gpu/drm/vmwgfx
+vmwgfx_module: vmwgfx
+vmwgfx_required_programs: [git, gcc, make]   # the packages role installs them
+
+# Kernels the module is rebuilt for; an OS without its vars file is none of them.
+vmwgfx_kernel_pattern: '^$'
+vmwgfx_packages: []
+vmwgfx_refresh_commands: []
+
+_vmwgfx_modules: "/usr/lib/modules/{{ vmwgfx_kernel }}"
+_vmwgfx_updates: "{{ _vmwgfx_modules }}/updates"
+_vmwgfx_installed_file: "{{ _vmwgfx_updates }}/{{ vmwgfx_module }}.ko"
+# The build that is completely in place: written once the initramfs carries the module.
+_vmwgfx_record: "{{ _vmwgfx_updates }}/{{ vmwgfx_module }}.bootstrap"
+# Exists from before the module changes until the initramfs carries the change.
+_vmwgfx_pending: "{{ _vmwgfx_updates }}/{{ vmwgfx_module }}.refresh-pending"
+_vmwgfx_loaded_srcversion_file: "/sys/module/{{ vmwgfx_module }}/srcversion"
+_vmwgfx_src: "{{ _vmwgfx_work.path }}/src"
+_vmwgfx_keyring: "{{ _vmwgfx_work.path }}/gnupg"
+_vmwgfx_built_file: "{{ _vmwgfx_src }}/{{ vmwgfx_source_dir }}/{{ vmwgfx_module }}.ko"
+# 7.3.6-arch1-1 -> v7.3.6; 7.4.0-arch1-1 -> v7.4 (stable tags drop a zero patch level).
+_vmwgfx_tag: "v{{ vmwgfx_kernel | regex_replace('-.*$', '') | regex_replace('\\.0$', '') }}"
+_vmwgfx_stamp: "{{ _vmwgfx_tag }} {{ vmwgfx_patches | join(' ') }}"

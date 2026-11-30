@@ -1,0 +1,40 @@
+---
+# Reboots when the upgrade before it requires that: an upgraded kernel's modules are not loadable
+# until the machine boots it.
+
+- name: Assert that the operating system is supported
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] in _reboot_boundary_supported_os
+    fail_msg: "OS family '{{ ansible_facts['os_family'] }}' is not supported: {{ _reboot_boundary_supported_os | join(', ') }}."
+    quiet: true
+
+- name: Find out whether a reboot is required
+  ansible.builtin.include_tasks: required.yml
+
+- name: Reboot
+  ansible.builtin.reboot:
+    reboot_timeout: "{{ reboot_boundary_timeout }}"
+  when: _reboot_boundary_required
+
+- name: Verify that no reboot is required any more
+  ansible.builtin.include_tasks: verify.yml
+  when:
+    - _reboot_boundary_required
+    - not ansible_check_mode
+
+- name: Record the reboot_boundary phase
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_phase.yml
+  vars:
+    common_rpt_fact: "_reboot_boundary_phases"
+    common_rpt_phase: "Reboot"
+    common_rpt_detail: "{{ 'rebooted' if _reboot_boundary_required else 'not required' }}"
+
+- name: Render the reboot_boundary execution report
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_render.yml
+  vars:
+    common_rpt_fact: "_reboot_boundary_phases"
+    common_rpt_title: "reboot_boundary"

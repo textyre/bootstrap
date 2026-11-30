@@ -1,3 +1,6 @@
 ---
-- name: Prepare Docker container
+- name: Prepare the platform
   ansible.builtin.import_playbook: ../../../../molecule/shared/prepare-docker.yml
+
+- name: Prepare the role
+  ansible.builtin.import_playbook: ../shared/prepare.yml

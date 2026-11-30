@@ -1,0 +1,44 @@
+---
+- name: Try to install the {{ _yay_test.name }} package
+  block:
+    - name: Check and install it
+      ansible.builtin.include_role:
+        name: yay
+        tasks_from: install-aur-package.yml
+      vars:
+        yay_aur_build_name: yay-test
+        yay_aur_build_paths: [usr/share/yay-test/, usr/bin/yay-test]
+        # sha256 of "content\n"
+        yay_aur_build_contents: {usr/share/yay-test/file: 434728a410a78f56fc1b5899c3593436e61ab0c731e9072d95e96db290205e53}
+        _yay_aur_build_package:
+          files: [{path: "/var/tmp/yay_test_packages/{{ _yay_test.name }}.pkg.tar"}]
+
+    - name: Remove it again
+      community.general.pacman:
+        name: yay-test
+        state: absent
+
+    - name: Note that it was installed
+      ansible.builtin.set_fact:
+        _yay_test_installed: true
+  rescue:
+    - name: Note that it was refused
+      ansible.builtin.set_fact:
+        _yay_test_installed: false
+        _yay_test_message: "{{ ansible_failed_task.name }}: {{ ansible_failed_result.msg | default('') }}"
+  always:
+    - name: Remove the checked copy
+      ansible.builtin.file:
+        path: "{{ _yay_aur_build_checked.path }}"
+        state: absent
+
+- name: Assert the outcome for {{ _yay_test.name }}
+  ansible.builtin.assert:
+    that: _yay_test_installed == (_yay_test.reason is not defined)
+    fail_msg: "{{ _yay_test.name }}: installed={{ _yay_test_installed }} {{ _yay_test_message | default('') }}"
+
+- name: Assert that the refusal names what is wrong with {{ _yay_test.name }}
+  ansible.builtin.assert:
+    that: _yay_test.reason in _yay_test_message
+    fail_msg: "{{ _yay_test.name }}: expected '{{ _yay_test.reason }}', got '{{ _yay_test_message }}'"
+  when: _yay_test.reason is defined

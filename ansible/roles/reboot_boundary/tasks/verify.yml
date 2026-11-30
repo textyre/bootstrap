@@ -1,0 +1,10 @@
+---
+- name: Gather the facts of the booted kernel
+  ansible.builtin.setup:
+
+- name: Check the running kernel again
+  ansible.builtin.stat:
+    path: "{{ reboot_boundary_kernel_file }}"
+  register: _reboot_boundary_verify_kernel
+  failed_when: not _reboot_boundary_verify_kernel.stat.exists
+  when: reboot_boundary_kernel_file | length > 0

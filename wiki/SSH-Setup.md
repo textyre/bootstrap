@@ -40,7 +40,7 @@ Ansible выполняется native Docker exec в текущей Swarm task; 
 
 ## Файлы и секреты
 
-Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет один workstation Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием. Public image содержит inventory, роли, playbooks и group vars; runtime credentials в image не входят.
+Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием. Public image содержит inventory, роли, playbooks и group vars; runtime credentials в image не входят.
 
 Target host/port/user передаются как public exec environment. Secret payloads идут через stdin в Docker secrets; passwords/private keys не входят в environment, image, CLI arguments или history.
 

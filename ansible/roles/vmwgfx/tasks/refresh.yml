@@ -1,0 +1,19 @@
+---
+- name: Find out whether the initramfs is to be refreshed
+  ansible.builtin.stat:
+    path: "{{ _vmwgfx_pending }}"
+  register: _vmwgfx_pending_stat
+
+- name: Have the next boot load the module
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  loop: "{{ vmwgfx_refresh_commands }}"
+  register: _vmwgfx_refresh
+  changed_when: true
+  failed_when: _vmwgfx_refresh.rc != 0
+  when: _vmwgfx_pending_stat.stat.exists
+
+- name: Note that the initramfs is refreshed
+  ansible.builtin.file:
+    path: "{{ _vmwgfx_pending }}"
+    state: absent

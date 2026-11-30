@@ -1,0 +1,6 @@
+#!/bin/sh
+# Managed by Ansible role vm: runs {{ vm_vbox_greeter_name }} on the VMSVGA GPU.
+case "$(basename "${1:-}")" in
+  {{ vm_vbox_greeter_name }}) exec "$@" --ignore-gpu-blocklist ;;
+  *) exec "$@" ;;
+esac

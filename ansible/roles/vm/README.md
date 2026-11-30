@@ -50,13 +50,15 @@ Additions packages.
 Flow:
 
 1. Detect existing ISO Guest Additions under `/opt`.
-2. Detect host version from `journalctl -k` / `dmesg`, or use `vm_vbox_host_version_override`.
+2. Detect host version from the guest property `/VirtualBox/HostInfo/VBoxVer`, then from
+   `journalctl -k` / `dmesg`, or use `vm_vbox_host_version_override`.
 3. Detect guest version from `VBoxControl --version` or `/opt/VBoxGuestAdditions-*`.
 4. Install Guest Additions from ISO only when host and guest versions differ.
 5. Configure `/dev/vboxguest` access and `vboxsf` user membership.
 6. Configure XDG autostart for `VBoxClient-all`.
 7. Configure a LightDM XRandR resize hook for VirtualBox VMSVGA display hints.
 8. Configure time-sync policy for the active init system.
+8a. Run the LightDM greeter on the VMSVGA GPU (`vm_vbox_greeter_gpu`).
 9. Start `vboxadd-service`.
 10. Verify `vboxguest` and `vboxsf`; report optional `vboxvideo`.
 10. Report version when `vm_vbox_version_check` is enabled.
@@ -165,6 +167,14 @@ watches the XRandR preferred mode exposed by VirtualBox resize hints and applies
 it to the active LightDM X server. It does not start `VBoxClient` in the greeter
 process tree.
 
+Chromium's GPU blocklist entry "VMware is buggy on Linux" (vendor `0x15ad`) also
+matches the VirtualBox VMSVGA device, so an Electron greeter renders in software
+and hands Xorg a full-window copy of every frame. The role installs
+`/usr/local/lib/bootstrap/virtualbox-lightdm-greeter-gpu` and
+`/etc/lightdm/lightdm.conf.d/31-virtualbox-greeter-gpu.conf`
+(`greeter-wrapper=`): the wrapper starts `nody-greeter` with
+`--ignore-gpu-blocklist` and any other greeter unchanged.
+
 ## Variables
 
 ### External Contract
@@ -178,6 +188,8 @@ Variables in `defaults/main.yml` are the supported external role contract.
 | `vm_packages_kvm_guest` | `['qemu-guest-agent']` | Default KVM guest package list for distros that consume the generic value |
 | `vm_vbox_host_version_override` | `""` | Explicit VirtualBox host version when kernel log detection is unavailable |
 | `vm_vbox_version_check` | `true` | Detect and enforce VirtualBox host/guest Guest Additions version alignment |
+| `vm_vbox_greeter_gpu` | `true` | Run the LightDM greeter `vm_vbox_greeter_name` on the VMSVGA GPU |
+| `vm_vbox_greeter_name` | `nody-greeter` | Greeter the GPU wrapper is for |
 | `vm_vmware_version_report` | `true` | Report VMware Tools version |
 | `vm_hyperv_version_report` | `true` | Report Hyper-V VMBus kernel metadata |
 | `vm_kvm_version_report` | `true` | Report QEMU Guest Agent version |

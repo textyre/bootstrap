@@ -1,7 +1,7 @@
 ---
 # Подготовка системы перед workstation.
 #
-# Отдельная ручная операция вне стандартного запуска OpenStrap:
+# Входит в site.yml (prepare, перезагрузка, workstation); вручную:
 #   ansible-playbook playbooks/prepare_system.yml
 #
 # Этот playbook сначала приводит состояние обслуживания загрузчика к
@@ -10,7 +10,11 @@
 - name: Prepare system
   hosts: workstations
   become: true
-  gather_facts: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Preflight
+      ansible.builtin.import_tasks: tasks/preflight.yml
 
   roles:
     - role: bootloader

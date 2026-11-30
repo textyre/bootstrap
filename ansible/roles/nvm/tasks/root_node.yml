@@ -1,0 +1,85 @@
+---
+# A Node that only root can change. LightDM runs the ctOS greeter helper (`/usr/bin/env node`) as
+# root, so nvm_root_node_link must not lead into the user's ~/.nvm, which the user can rewrite.
+
+- name: Check whether root's Node {{ nvm_root_node_version }} is installed
+  ansible.builtin.stat:
+    path: "{{ nvm_root_node_dir }}/{{ nvm_root_node_version }}"
+  register: _nvm_root_node_dir
+
+- name: Install root's Node {{ nvm_root_node_version }}
+  when:
+    - not _nvm_root_node_dir.stat.exists
+    - not ansible_check_mode
+  vars:
+    _nvm_root_architecture: "{{ nvm_root_node_architectures[ansible_facts['architecture']] }}"
+    _nvm_root_archive: "node-{{ nvm_root_node_version }}-linux-{{ _nvm_root_architecture }}.tar.gz"
+  block:
+    - name: Create the directory of root's Node
+      ansible.builtin.file:
+        path: "{{ nvm_root_node_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    # Only root can enter it, so nobody else can hold the archive open between its check and its
+    # use. It is on the same file system as the target, so a complete Node is moved there at once.
+    - name: Create a directory only root can enter
+      ansible.builtin.tempfile:
+        state: directory
+        path: "{{ nvm_root_node_dir }}"
+        prefix: .install-
+      register: _nvm_root_work
+
+    - name: Download Node from nodejs.org
+      ansible.builtin.get_url:
+        url: "{{ nvm_node_dist_url }}/{{ nvm_root_node_version }}/{{ _nvm_root_archive }}"
+        dest: "{{ _nvm_root_work.path }}/{{ _nvm_root_archive }}"
+        checksum: "sha256:{{ nvm_root_node_sha256[_nvm_root_architecture] }}"
+        mode: "0600"
+
+    - name: Unpack Node
+      ansible.builtin.unarchive:
+        src: "{{ _nvm_root_work.path }}/{{ _nvm_root_archive }}"
+        dest: "{{ _nvm_root_work.path }}"
+        remote_src: true
+        owner: root
+        group: root
+
+    - name: Move the complete Node into place
+      ansible.builtin.command:
+        argv:
+          - mv
+          - "{{ _nvm_root_work.path }}/{{ _nvm_root_archive | regex_replace('\\.tar\\.gz$', '') }}"
+          - "{{ nvm_root_node_dir }}/{{ nvm_root_node_version }}"
+        creates: "{{ nvm_root_node_dir }}/{{ nvm_root_node_version }}"
+
+  always:
+    - name: Remove the download directory
+      ansible.builtin.file:
+        path: "{{ _nvm_root_work.path }}"
+        state: absent
+      when: _nvm_root_work.path is defined
+
+- name: Link root's Node into the system path
+  ansible.builtin.file:
+    src: "{{ nvm_root_node_dir }}/{{ nvm_root_node_version }}/bin/node"
+    dest: "{{ nvm_root_node_link }}"
+    state: link
+    force: true
+
+- name: Find the versions of root's Node
+  ansible.builtin.find:
+    paths: "{{ nvm_root_node_dir }}"
+    file_type: directory
+    patterns: "{{ nvm_node_version_pattern }}"
+    use_regex: true
+  register: _nvm_root_versions
+
+- name: Remove the earlier versions of root's Node
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ _nvm_root_versions.files | map(attribute='path') | list }}"
+  when: item | basename != nvm_root_node_version

@@ -1,0 +1,13 @@
+---
+# linux (7.3.6-arch1-1) and linux-lts (6.18.65-1-lts), whose vmwgfx is the stable tag's. Not linux-zen
+# or linux-hardened: they carry patches of their own.
+vmwgfx_kernel_pattern: '[0-9.]+-(arch[0-9]+-[0-9]+|[0-9]+-lts)$'
+# The kernel's headers, and gpg for the tag's signature.
+vmwgfx_packages:
+  - "{{ 'linux-lts-headers' if vmwgfx_kernel.endswith('-lts') else 'linux-headers' }}"
+  - gnupg
+# Run after the module changes, so the next boot loads it: mkinitcpio's kms hook puts vmwgfx into
+# the initramfs, and the module loaded at boot is the one the initramfs carries.
+vmwgfx_refresh_commands:
+  - [depmod, -a, "{{ vmwgfx_kernel }}"]
+  - [mkinitcpio, -P]

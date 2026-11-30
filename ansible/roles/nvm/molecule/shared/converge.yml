@@ -1,0 +1,10 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: true
+  vars:
+    nvm_user: dev
+    nvm_root_node_dir: /opt/node/   # with the slash a comparison of paths would miss
+  roles:
+    - role: nvm

@@ -1,0 +1,4 @@
+---
+_greeter_supported_os: [Archlinux, Debian, RedHat, Void, Gentoo]
+greeter_helper: /usr/lib/ctos-greeter/write-system-info
+greeter_theme_entry: index.html

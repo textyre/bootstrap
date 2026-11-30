@@ -1,0 +1,8 @@
+---
+- name: Build vmwgfx against the kernel
+  ansible.builtin.command:
+    argv: [make, -C, "{{ _vmwgfx_modules }}/build", "M={{ _vmwgfx_src }}/{{ vmwgfx_source_dir }}",
+           modules, "-j{{ ansible_facts['processor_vcpus'] | default(2) }}"]
+  register: _vmwgfx_make
+  changed_when: true
+  failed_when: _vmwgfx_make.rc != 0

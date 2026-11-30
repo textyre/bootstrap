@@ -1,0 +1,74 @@
+---
+# aur_build may run nothing with sudo, and a package it built is installed only when it is clean.
+
+# sudo answers 0 or, in later versions, 1 for a user who may run nothing.
+- name: Ask what aur_build may run with sudo
+  ansible.builtin.command:
+    argv: [sudo, -l, -U, "{{ yay_aur_build_user }}"]
+  register: _yay_verify_build_sudo
+  changed_when: false
+  failed_when: _yay_verify_build_sudo.rc not in [0, 1]
+
+- name: Assert that aur_build may run nothing with sudo
+  ansible.builtin.assert:
+    that: "'is not allowed to run sudo' in _yay_verify_build_sudo.stdout ~ _yay_verify_build_sudo.stderr"
+    fail_msg: "{{ yay_aur_build_user }}: {{ _yay_verify_build_sudo.stdout }}"
+
+- name: Copy the maker of test packages
+  ansible.builtin.copy:
+    src: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/molecule/shared/files/make_packages.py"
+    dest: /var/tmp/yay_test_make_packages.py
+    mode: "0700"
+
+- name: Make the test packages
+  ansible.builtin.command:
+    argv: [python3, /var/tmp/yay_test_make_packages.py, /var/tmp/yay_test_packages]
+    creates: /var/tmp/yay_test_packages
+
+- name: Try each package
+  ansible.builtin.include_tasks: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/molecule/shared/tasks/try_package.yml"
+  # reason: what the refusal must name; a package without one is installed.
+  loop:
+    - {name: install-script, reason: "outside: .INSTALL"}
+    - {name: outside, reason: "outside: etc/yay-test"}
+    - {name: dotdot, reason: "unpack: "}
+    - {name: slash-link, reason: "outside: etc/profile.d/x.sh"}
+    - {name: through-link, reason: "unpack: "}
+    - {name: hardlink, reason: "hardlink: usr/share/yay-test/hard"}
+    - {name: fifo, reason: "type: usr/share/yay-test/fifo"}
+    - {name: setuid, reason: "setuid: usr/share/yay-test/file"}
+    - {name: writable, reason: "writable: usr/share/yay-test/file"}
+    - {name: writable-directory, reason: "writable: usr/share/yay-test/dir"}
+    - {name: directory, reason: "directory: etc/cron.d"}
+    - {name: owner, reason: "owner: usr/share/yay-test/file"}
+    - {name: capability, reason: "attributes: "}
+    - {name: content, reason: "content: usr/share/yay-test/file"}
+    - {name: name, reason: "name: not yay-test"}
+    - {name: second-name, reason: "name: not yay-test"}
+    - {name: metadata-link, reason: "metadata: .PKGINFO"}
+    - {name: newline, reason: "characters: "}
+    - {name: suffix, reason: "outside: usr/bin/yay-test-more"}
+    - {name: clean-directory}
+    - {name: clean}
+  loop_control:
+    loop_var: _yay_test
+
+- name: Remove the test packages
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: [/var/tmp/yay_test_make_packages.py, /var/tmp/yay_test_packages]
+
+- name: Look for what a package must not have written
+  ansible.builtin.stat:
+    path: /etc/yay-test
+  register: _yay_verify_written
+
+- name: Assert that nothing was written outside
+  ansible.builtin.assert:
+    that: not _yay_verify_written.stat.exists
+
+- name: Remove the clean test package
+  community.general.pacman:
+    name: yay-test
+    state: absent

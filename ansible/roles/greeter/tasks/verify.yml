@@ -1,0 +1,28 @@
+---
+- name: Find the files of the deployed greeter
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: ["{{ greeter_theme_dir }}/{{ greeter_theme_entry }}", "{{ greeter_helper }}", "{{ greeter_artifact_marker }}"]
+  register: _greeter_verify_files
+
+- name: Assert that the greeter is deployed and only root can change it
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.pw_name == 'root'
+      - not item.stat.woth
+    fail_msg: "{{ item.item }} is missing or not root's."
+    quiet: true
+  loop: "{{ _greeter_verify_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the recorded artifact
+  ansible.builtin.slurp:
+    src: "{{ greeter_artifact_marker }}"
+  register: _greeter_verify_marker
+
+- name: Assert that the recorded artifact is the configured one
+  ansible.builtin.assert:
+    that: _greeter_verify_marker.content | b64decode | trim == greeter_artifact_checksum
+    quiet: true

@@ -1,0 +1,9 @@
+---
+# The package, not the program: running freshly built code as root is what a verify must not do.
+- name: Assert that the package is of {{ ewwii_ref }}
+  ansible.builtin.assert:
+    that: ewwii_ref.startswith(_ewwii_verify_commit)
+    quiet: true
+  vars:
+    _ewwii_verify_commit: >-
+      {{ ansible_facts['packages'][ewwii_package][0].version | regex_findall(ewwii_version_commit_pattern) | first }}

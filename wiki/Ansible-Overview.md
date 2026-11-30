@@ -1,6 +1,6 @@
 # Ansible Overview
 
-Windows OpenStrap CLI управляет VirtualBox. Cloud-init загружает готовый образ проекта из GHCR и запускает его при первом старте controller; OpenStrap затем выполняет workstation через Docker exec. На Linux Docker host `ansible-control` работает контейнер с системным Ansible; Arch `bootstrap-target` — управляемая рабочая станция.
+Windows OpenStrap CLI управляет VirtualBox. Cloud-init загружает готовый образ проекта из GHCR и запускает его при первом старте controller; OpenStrap затем выполняет `site.yml` через Docker exec. На Linux Docker host `ansible-control` работает контейнер с системным Ansible; Arch `bootstrap-target` — управляемая рабочая станция.
 
 ## Кто что выполняет
 
@@ -10,7 +10,7 @@ Windows OpenStrap CLI управляет VirtualBox. Cloud-init загружае
 | `openstrap.config.mjs` | Provider, путь к SSH identity и keychain системного хранилища секретов |
 | `Dockerfile` / GitHub Actions | Готовый GHCR image с системным Ansible, dependencies и `/opt/bootstrap/ansible` |
 | `inventory/openstrap.yml` | Статический SSH inventory с runtime env lookups |
-| `workstation.yml` | Минимальный Python bootstrap, сбор facts и полный набор 31 роли |
+| `workstation.yml` | Минимальный Python bootstrap, сбор facts и полный набор ролей рабочей станции |
 | ARA | История выполнения Ansible в persistent home контейнера |
 
 ## Запуск
@@ -20,7 +20,7 @@ Set-Location D:/projects/bootstrap
 openstrap run --local --host-port 2251
 ```
 
-Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет один workstation Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием. Target остаётся full clone `arch-base/base`; обе VM headless, source snapshots immutable.
+Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием. Target остаётся full clone `arch-base/base`; обе VM headless, source snapshots immutable.
 
 GitHub Actions собирает Ubuntu 26.04 image с APT Ansible, lint, Python/SSH tools, ARA и collections. Public source входит при build; runtime credentials предоставляются Swarm secrets.
 
@@ -38,15 +38,15 @@ OpenSSH `StrictHostKeyChecking=accept-new` сохраняет первый host 
 
 Порядок читается непосредственно из `playbooks/workstation.yml`:
 
-`reflector` → `package_manager` → `packages` → `timezone` → `locale` → `hostname` → `hostctl` → `vconsole` → `ntp` → `ntp_audit` → `pam_hardening` → `vm` → `gpu_drivers` → `sysctl` → `power_management` → `user` → `ssh_keys` → `teleport` → `ssh` → `fail2ban` → `git` → `shell` → `docker` → `firewall` → `caddy` → `vaultwarden` → `xorg` → `greeter` → `lightdm` → `zen_browser` → `chezmoi`.
+`reflector` → `package_manager` → `packages` → `nvm` → `ewwii` → `timezone` → `locale` → `hostname` → `hostctl` → `vconsole` → `ntp` → `ntp_audit` → `pam_hardening` → `vm` → `gpu_drivers` → `sysctl` → `power_management` → `user` → `ssh_keys` → `teleport` → `ssh` → `fail2ban` → `git` → `shell` → `docker` → `firewall` → `caddy` → `vaultwarden` → `xorg` → `greeter` → `lightdm` → `zen_browser` → `chezmoi`.
 
-Существующие `prepare_system.yml` и `mirrors-update.yml` остаются отдельными playbooks вне стандартного запуска.
+`site.yml` выполняет `prepare_system.yml`, роль `reboot_boundary`, `workstation.yml` и `vmwgfx.yml`; `mirrors-update.yml` остаётся отдельным playbook.
 
 ## Проверки
 
 Syntax/lint и ARA выполняются native Docker exec внутри текущей service task; команды приведены в [Ansible README](../ansible/README.md). Корневые Taskfile и Compose wrappers удалены; target-role Compose остаётся. Molecule работает в существующих `.github/workflows/molecule.yml` и `molecule-vagrant.yml`; controller не устанавливает Molecule.
 
-Каждый run выполняет workstation один раз. Rotation заменяет service task и сохраняет home; image/controller replacement выполняется отдельно по явному выбору.
+Каждый run выполняет `site.yml` один раз. Rotation заменяет service task и сохраняет home; image/controller replacement выполняется отдельно по явному выбору.
 
 ## Стандарты
 

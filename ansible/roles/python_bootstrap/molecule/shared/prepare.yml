@@ -1,0 +1,10 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Remove Python from a bare Arch target
+      ansible.builtin.raw: pacman -Rdd --noconfirm python
+      when: ansible_facts['os_family'] == 'Archlinux'
+      changed_when: true

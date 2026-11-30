@@ -1,0 +1,21 @@
+---
+# Loads the changed module. Only what this role asked for (reboot_required.yml), not the distribution's
+# own request for a reboot.
+
+- name: Reboot into the changed vmwgfx
+  ansible.builtin.reboot:
+    reboot_timeout: "{{ vmwgfx_reboot_timeout }}"
+  when: _vmwgfx_reboot_required | default(false)
+
+- name: Check the module after the reboot
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/reboot_required.yml"
+  when: _vmwgfx_reboot_required | default(false)
+
+- name: Assert that the installed module is the loaded one
+  ansible.builtin.assert:
+    that: not (_vmwgfx_reboot_required | default(false))
+    fail_msg: >-
+      After the reboot the loaded {{ vmwgfx_module }} is still not {{ _vmwgfx_installed_file }}: the
+      initramfs does not carry it.
+    quiet: true
+  when: not ansible_check_mode

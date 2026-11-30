@@ -1,0 +1,22 @@
+---
+# The packages role installs them; a run of this role alone must say so instead of failing in a build.
+- name: Look for the build tools
+  ansible.builtin.shell: command -v "{{ item }}"
+  args:
+    executable: /bin/sh
+  loop: "{{ vmwgfx_required_programs }}"
+  register: _vmwgfx_programs
+  changed_when: false
+  failed_when: _vmwgfx_programs.rc not in [0, 1, 127]
+
+- name: Assert that the build tools are there
+  ansible.builtin.assert:
+    that: _vmwgfx_absent_programs | length == 0
+    fail_msg: >-
+      The vmwgfx role builds a kernel module and needs {{ vmwgfx_required_programs | join(', ') }};
+      missing: {{ _vmwgfx_absent_programs | join(', ') }}. The packages role installs them: run
+      workstation.yml first.
+    quiet: true
+  vars:
+    _vmwgfx_absent_programs: >-
+      {{ _vmwgfx_programs.results | rejectattr('rc', 'eq', 0) | map(attribute='item') | list }}

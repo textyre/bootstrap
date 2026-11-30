@@ -2,13 +2,14 @@
 # === Пакеты Ubuntu — роль roles/packages ===
 # Берет из центрального реестра packages.yml только те имена, которые существуют
 # в apt без переименования, и дополняет их отдельными apt-именами.
+# gtk4, gtk4-layer-shell и graphene нужны только сборке ewwii, а она есть только на Arch.
 
 packages_ubuntu_from_packages: >-
   {{ packages_base | difference(['openssh', 'chezmoi', 'cronie', 'sqlite'])
      + packages_editors
      + packages_docker | difference(['docker', 'python-requests'])
      + packages_xorg | difference(['xorg-apps', 'xorg-xinit', 'xorg-drivers'])
-     + packages_wm | difference(['dmenu'])
+     + packages_wm | difference(['dmenu', 'gtk4', 'gtk4-layer-shell', 'graphene'])
      + packages_filemanager
      + packages_network | difference(['networkmanager', 'network-manager-applet'])
      + packages_media

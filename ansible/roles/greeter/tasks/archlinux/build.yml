@@ -1,0 +1,62 @@
+---
+- name: Build and install nody-greeter with Node {{ greeter_nody_build_node }}
+  block:
+    # public: its defaults name the build user.
+    - name: Set up the AUR build user
+      ansible.builtin.include_role:
+        name: yay
+        tasks_from: aur-build-user.yml
+        public: true
+
+    - name: Install the libraries nody-greeter is built against
+      ansible.builtin.package:
+        name: "{{ greeter_nody_build_packages }}"
+        state: present
+
+    - name: Install the build's Node
+      ansible.builtin.include_role:
+        name: nvm
+        tasks_from: user_node.yml
+      vars:
+        nvm_user: "{{ greeter_nody_build_user }}"
+        _nvm_node: "{{ greeter_nody_build_node }}"
+        nvm_default_node: false
+
+    - name: Remember that the build's Node is installed
+      ansible.builtin.set_fact:
+        _greeter_build_node: true
+
+    # The artifact deployed next replaces this file of nody-greeter with its own.
+    - name: Build and install the package
+      ansible.builtin.include_role:
+        name: yay
+        tasks_from: build-aur-package.yml
+      vars:
+        yay_aur_build_name: "{{ greeter_nody_package }}"
+        yay_aur_build_url: "{{ greeter_nody_aur_url }}"
+        yay_aur_build_ref: "{{ greeter_nody_aur_ref }}"
+        yay_aur_build_wrapper: ["{{ _nvm_dir }}/nvm-exec"]
+        yay_aur_build_environment:
+          NODE_VERSION: "{{ greeter_nody_build_node }}"
+          NVM_DIR: "{{ _nvm_dir }}"
+        yay_aur_build_makepkg_args: [--nodeps]
+        yay_aur_build_paths: "{{ greeter_nody_package_paths }}"
+        yay_aur_build_contents: "{{ greeter_nody_package_contents }}"
+        yay_aur_build_pacman_args: "--overwrite {{ greeter_nody_config }}"
+
+    - name: Have the artifact put its own configuration back
+      ansible.builtin.file:
+        path: "{{ greeter_artifact_marker }}"
+        state: absent
+
+  always:
+    - name: Remove the build's Node
+      ansible.builtin.include_role:
+        name: nvm
+        tasks_from: remove_user_node.yml
+      vars:
+        nvm_user: "{{ greeter_nody_build_user }}"
+        _nvm_node: "{{ greeter_nody_build_node }}"
+      when:
+        - not (greeter_nody_keep_build_node | bool)
+        - _greeter_build_node | default(false)

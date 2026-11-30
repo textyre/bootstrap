@@ -14,6 +14,10 @@
     comment: "AUR build user (managed by Ansible)"
   tags: ['aur', 'setup']
 
+- name: Create the AUR build user without sudo
+  ansible.builtin.include_tasks: aur-build-user.yml
+  tags: ['aur', 'setup']
+
 - name: Allow aur_builder to run pacman without password
   ansible.builtin.lineinfile:
     path: "/etc/sudoers.d/{{ yay_builder_sudoers_file }}"

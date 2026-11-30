@@ -1,0 +1,26 @@
+---
+# vmwgfx with the hardware-cursor fix (role vmwgfx), and the reboot that loads it when it changed.
+# site.yml runs it after workstation.yml, whose packages role installs git, gcc and make. Alone:
+#   ansible-playbook playbooks/vmwgfx.yml
+
+- name: Vmwgfx
+  hosts: workstations
+  become: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Preflight
+      ansible.builtin.import_tasks: tasks/preflight.yml
+
+  roles:
+    - role: vmwgfx
+      tags: [vmwgfx]
+
+  post_tasks:
+    - name: Reboot into a changed module
+      ansible.builtin.include_role:
+        name: vmwgfx
+        tasks_from: reboot.yml
+        apply:
+          tags: [vmwgfx]
+      tags: [vmwgfx]

@@ -1,0 +1,8 @@
+---
+# The keyring exception is immediately followed by a full Arch upgrade.
+- name: Install Python on a bare Arch target
+  ansible.builtin.raw: >-
+    pacman -Sy --needed --noconfirm {{ python_bootstrap_arch_keyring }} &&
+    pacman -Su --needed --noconfirm {{ python_bootstrap_arch_packages | join(' ') }}
+  register: _python_bootstrap_install
+  changed_when: _python_bootstrap_install.rc == 0

@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: vmwgfx
+  author: textyre
+  description: vmwgfx with the hardware-cursor fix for VirtualBox guests whose kernel lacks it.
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: ArchLinux
+      versions: [all]
+  galaxy_tags: [virtualbox, kernel, graphics]
+dependencies: []
