@@ -3,12 +3,12 @@
   ansible.builtin.include_vars: archlinux.yml
 
 - name: Find out whether the package is current
-  ansible.builtin.include_tasks: state.yml
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/archlinux/state.yml"
 
 - name: Build the package
-  ansible.builtin.include_tasks: build.yml
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/archlinux/build.yml"
   when: not _ewwii_current
 
 - name: Verify the package
-  ansible.builtin.include_tasks: verify.yml
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/archlinux/verify.yml"
   when: not ansible_check_mode

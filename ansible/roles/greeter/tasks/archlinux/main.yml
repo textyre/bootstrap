@@ -9,7 +9,7 @@
     manager: pacman
 
 - name: Build nody-greeter
-  ansible.builtin.include_tasks: build.yml
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/archlinux/build.yml"
   when:
     - greeter_nody_enabled | bool
     - not ansible_check_mode
