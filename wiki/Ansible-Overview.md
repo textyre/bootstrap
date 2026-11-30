@@ -7,7 +7,7 @@ Windows OpenStrap CLI управляет VirtualBox. Cloud-init загружае
 | Компонент | Ответственность |
 |---|---|
 | `openstrap.yaml` | VM, first-boot Swarm, replicas readiness, stdin secret rotation и workstation |
-| `openstrap.config.mjs` | Provider, путь к SSH identity и keychain системного хранилища секретов |
+| `cloud-init/ansible-control.yaml` | Cloud-init Docker host: установка Docker |
 | `Dockerfile` / GitHub Actions | Готовый GHCR image с системным Ansible, dependencies и `/opt/bootstrap/ansible` |
 | `inventory/openstrap.yml` | Статический SSH inventory с runtime env lookups |
 | `workstation.yml` | Минимальный Python bootstrap, сбор facts и полный набор ролей рабочей станции |
@@ -20,7 +20,7 @@ Set-Location D:/projects/bootstrap
 openstrap run --local --host-port 2251
 ```
 
-Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием. Target остаётся full clone `arch-base/base`; обе VM headless, source snapshots immutable.
+Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; каждый запуск скачивает образ и перезапускает service, если тег указывает на новый. Target остаётся full clone `arch-base/base-2026-11`; обе VM headless, source snapshots immutable.
 
 GitHub Actions собирает Ubuntu 26.04 image с APT Ansible, lint, Python/SSH tools, ARA и collections. Public source входит при build; runtime credentials предоставляются Swarm secrets.
 
@@ -30,7 +30,7 @@ Static inventory workstations/bootstrap-target читает public host/port/use
 
 `inventory/group_vars/all/` содержит публичные параметры проекта; они входят в image.
 
-Keychain service `bootstrap` хранит один `BOOTSTRAP_TARGET_SUDO_PASSWORD`; он используется provider для сети клона и Ansible для sudo. SSH identity остаётся локальным файлом из config. Blueprint доставляет оба credentials через SSH stdin в native `docker secret create NAME -`, монтирует root-owned `0400` `/run/secrets/sudo-password` и `/run/secrets/ssh-key`. Ansible использует `--become-password-file` и `--private-key`; public target host/port/user передаются через env. [Bootstrap Secrets](../docs/bootstrap-secrets.md) описывает настройку и rotation.
+Хранилище секретов ОС (плагин `keychain`) хранит `ARCH_BASE_SSH_KEY` и `BOOTSTRAP_TARGET_SUDO_PASSWORD`; пароль используется provider для сети клона и Ansible для sudo, SSH-ключ blueprint называет в `identity`. Blueprint доставляет оба credentials через SSH stdin в native `docker secret create NAME -`, монтирует root-owned `0400` `/run/secrets/sudo-password` и `/run/secrets/ssh-key`. Ansible использует `--become-password-file` и `--private-key`; public target host/port/user передаются через env. [Bootstrap Secrets](../docs/bootstrap-secrets.md) описывает настройку и rotation.
 
 OpenSSH `StrictHostKeyChecking=accept-new` сохраняет первый host key и отклоняет изменившийся. Named volume `bootstrap-control-plane-home:/root` сохраняет known_hosts и ARA offline DB при замене service task. ARA игнорирует `/run/secrets` и `.ansible/tmp`; server запускается явно на `127.0.0.1:8000` внутри host-network task, без published Swarm port.
 

@@ -7,7 +7,7 @@ Set-Location D:/projects/bootstrap
 openstrap run --local --host-port 2251
 ```
 
-Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием.
+Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; каждый запуск скачивает образ и перезапускает service, если тег указывает на новый.
 
 ## Native Docker commands
 
@@ -17,13 +17,13 @@ Syntax/lint и ARA выполняются native Docker exec внутри тек
 
 ## Runtime environment и повторное применение
 
-Keychain service `bootstrap` хранит один `BOOTSTRAP_TARGET_SUDO_PASSWORD`; он используется provider для сети клона и Ansible для sudo. SSH identity остаётся локальным файлом из config. Blueprint доставляет оба credentials через SSH stdin в native `docker secret create NAME -`, монтирует root-owned `0400` `/run/secrets/sudo-password` и `/run/secrets/ssh-key`. Ansible использует `--become-password-file` и `--private-key`; public target host/port/user передаются через env. [Bootstrap Secrets](../docs/bootstrap-secrets.md) описывает настройку и rotation.
+Хранилище секретов ОС (плагин `keychain`) хранит `ARCH_BASE_SSH_KEY` и `BOOTSTRAP_TARGET_SUDO_PASSWORD`; пароль используется provider для сети клона и Ansible для sudo, SSH-ключ blueprint называет в `identity`. Blueprint доставляет оба credentials через SSH stdin в native `docker secret create NAME -`, монтирует root-owned `0400` `/run/secrets/sudo-password` и `/run/secrets/ssh-key`. Ansible использует `--become-password-file` и `--private-key`; public target host/port/user передаются через env. [Bootstrap Secrets](../docs/bootstrap-secrets.md) описывает настройку и rotation.
 
 OpenStrap передаёт только public `BOOTSTRAP_TARGET_HOST`, `BOOTSTRAP_TARGET_PORT` и `BOOTSTRAP_TARGET_USER` workstation exec. Password и private key находятся в native Swarm mounts. `openstrap connect --run` не разрешает blueprint secrets автоматически.
 
 OpenSSH `StrictHostKeyChecking=accept-new` сохраняет первый host key и отклоняет изменившийся. Named volume `bootstrap-control-plane-home:/root` сохраняет known_hosts и ARA offline DB при замене service task. ARA игнорирует `/run/secrets` и `.ansible/tmp`; server запускается явно на `127.0.0.1:8000` внутри host-network task, без published Swarm port.
 
-Повторный `openstrap run` rotates immutable secrets/task и применяет `site.yml`. Он не выбирает новый image; изменение cloud-init не применяется к существующей VM автоматически. Fresh target можно выбрать отдельно:
+Повторный `openstrap run` rotates immutable secrets/task и применяет `site.yml`. Новый image по тегу он скачивает сам; изменение cloud-init не применяется к существующей VM автоматически. Fresh target можно выбрать отдельно:
 
 ```powershell
 openstrap remove bootstrap-target --local --force

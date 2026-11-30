@@ -6,14 +6,14 @@ Windows запускает OpenStrap CLI и VirtualBox. Обычный сист�
 
 1. Команда `openstrap` доступна в PowerShell.
 2. VirtualBox установлен, `VBoxManage` доступен provider.
-3. `openstrap.config.mjs` подключает установленные VirtualBox, SSH и keychain plugins.
-4. Есть `arch-base` со snapshot `base` и локальная SSH identity, разрешённая этим snapshot.
-5. В keychain service `bootstrap` сохранён `BOOTSTRAP_TARGET_SUDO_PASSWORD`. [Bootstrap Secrets](../docs/bootstrap-secrets.md) описывает скрытый ввод.
+3. Плагины установлены из npm: `openstrap plugins install virtualbox`, `ssh` и `keychain`.
+4. Есть `arch-base` со snapshot `base-2026-11` и SSH-ключ, разрешённый этим snapshot.
+5. В хранилище секретов ОС сохранены `ARCH_BASE_SSH_KEY` и `BOOTSTRAP_TARGET_SUDO_PASSWORD`. [Bootstrap Secrets](../docs/bootstrap-secrets.md) описывает скрытый ввод.
 6. Порты `2251` и `2252` свободны.
 
-Текущий project runtime config импортирует собранные плагины из соседних директорий. При переносе проекта imports и путь к identity нужно привязать к установленным plugins/ключу. Персональный ключ не входит в image и не коммитится.
+Персональный ключ не входит в image и не коммитится.
 
-Keychain автоматически получает один сохранённый sudo-пароль target. Он нужен provider и Ansible; private key остаётся существующей local identity.
+Плагин `keychain` автоматически получает сохранённые SSH-ключ и sudo-пароль target. Пароль нужен provider и Ansible.
 
 ## Запуск
 
@@ -23,9 +23,9 @@ openstrap plugins
 openstrap run --local --host-port 2251
 ```
 
-CLI создаёт `bootstrap-target` из `arch-base/base` и `ansible-control` из Ubuntu 24.04 cloud image. Target получает host SSH port `2251`, controller — `2252`. Обе VM запускаются без окна. Общая сеть `bootstrap` соединяет target `172.28.51.10:22` и Docker host `172.28.51.11`.
+CLI создаёт `bootstrap-target` из `arch-base/base-2026-11` и `ansible-control` из Ubuntu 24.04 cloud image. Target получает host SSH port `2251`, controller — `2252`. Обе VM запускаются без окна. Общая сеть `bootstrap` соединяет target `172.28.51.10:22` и Docker host `172.28.51.11`.
 
-Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием. Локальные edits требуют новой публикации и явно выбранного обновления image/controller.
+Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; каждый запуск скачивает образ и перезапускает service, если тег указывает на новый. Локальные edits требуют публикации образа: push ветки публикует `branch-<branch>`, он выбирается через `BOOTSTRAP_IMAGE_TAG`.
 
 ## Просмотр состояния
 
@@ -53,7 +53,7 @@ Source `arch-base` и её snapshots не изменяются. Existing `arch` 
 ## Ошибки
 
 - `openstrap` не найден: проверьте установку CLI и PATH.
-- Plugin не загрузился: проверьте imports runtime config и actual plugin installation.
+- Plugin не загрузился: проверьте `openstrap plugins` и переустановите плагин через `openstrap plugins install`.
 - SSH identity отсутствует: укажите существующий ключ, разрешённый source; не меняйте protected source.
 - Port занят: выясните владельца порта; не останавливайте произвольную VM.
 - Sudo не работает: проверьте доступ к keychain и текущий target пароль; замените запись через `openstrap secret set BOOTSTRAP_TARGET_SUDO_PASSWORD` со скрытым вводом.

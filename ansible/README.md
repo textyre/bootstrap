@@ -11,7 +11,7 @@ Set-Location D:/projects/bootstrap
 openstrap run --local --host-port 2251
 ```
 
-OpenStrap создаёт disposable full clone `arch-base/base` и Ubuntu 24.04 Docker
+OpenStrap создаёт disposable full clone `arch-base/base-2026-11` и Ubuntu 24.04 Docker
 host. Cloud-init устанавливает Docker, инициализирует single-node Swarm и создаёт
 service из готового `ghcr.io/textyre/bootstrap/control-plane:latest`. После
 проверки `1/1` replicas OpenStrap создаёт и монтирует два native Docker secrets,
@@ -25,10 +25,10 @@ service из готового `ghcr.io/textyre/bootstrap/control-plane:latest`. 
 
 ## Inventory и секреты
 
-Keychain service `bootstrap` хранит `BOOTSTRAP_TARGET_SUDO_PASSWORD` текущего
-target; скрытый ввод выполняется один раз через `openstrap secret set NAME`.
-Этот пароль нужен и provider для сети клона, и Ansible для sudo. SSH identity
-остаётся локальным файлом из config. [Bootstrap Secrets](../docs/bootstrap-secrets.md)
+Хранилище секретов ОС (плагин `keychain` из npm) хранит `ARCH_BASE_SSH_KEY` и
+`BOOTSTRAP_TARGET_SUDO_PASSWORD` текущего target; скрытый ввод выполняется один раз
+через `openstrap secret set NAME`. Пароль нужен и provider для сети клона, и Ansible
+для sudo; SSH-ключ blueprint называет в `identity`. [Bootstrap Secrets](../docs/bootstrap-secrets.md)
 описывает весь поток, rotation и ограничения shared-controller concurrency.
 
 Пароль и private key передаются через SSH stdin в `docker secret create NAME -`
@@ -77,7 +77,7 @@ sudo --non-interactive --preserve-env=BOOTSTRAP_TARGET_HOST,BOOTSTRAP_TARGET_POR
 Произвольный `openstrap connect --run` не добавляет blueprint secrets. Ansible
 source находится внутри образа; изменение локального checkout требует новой
 публикации и явно выбранного обновления image. Повторный OpenStrap run rotates
-secrets/task и применяет `site.yml`, но не выбирает новый образ. Existing VM с
+secrets/task и применяет `site.yml`, а новый образ по тегу скачивает сам. Existing VM с
 прежним standalone container не превращается в Swarm автоматически.
 
 ## Проверки и ARA

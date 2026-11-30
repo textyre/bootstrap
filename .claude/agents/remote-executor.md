@@ -21,7 +21,7 @@ From `D:/projects/bootstrap`:
 openstrap run --local --host-port 2251
 ```
 
-Use OpenStrap CLI/provider for VM lifecycle. First-boot cloud-init initializes a single-node Swarm and creates the one-replica host-network `bootstrap-control-plane` service from the ready GHCR image. Readiness checks `1/1`; two stdin steps rotate native password/key secrets, then one Docker exec runs `site.yml` with the workstation roles and Python bootstrap. Rotation replaces the task and preserves its home volume; it does not select a new image. Existing VMs do not adopt changed cloud-init or convert standalone containers into Swarm automatically. Root Task/Compose wrappers are removed; native Docker commands are in `ansible/README.md`.
+Use OpenStrap CLI/provider for VM lifecycle. First-boot cloud-init initializes a single-node Swarm and creates the one-replica host-network `bootstrap-control-plane` service from the ready GHCR image. Readiness checks `1/1`; two stdin steps rotate native password/key secrets, then one Docker exec runs `site.yml` with the workstation roles and Python bootstrap. Rotation replaces the task and preserves its home volume; a run pulls the image and restarts the service when its tag moved. Existing VMs do not adopt changed cloud-init or convert standalone containers into Swarm automatically. Root Task/Compose wrappers are removed; native Docker commands are in `ansible/README.md`.
 
 Repeated application or a fresh disposable target is a user/task choice. When a fresh clone is required, remove only `bootstrap-target` through OpenStrap. Keep useful failure diagnostics before cleanup. Idempotency checks, when requested, apply to the same configured target without reset.
 
