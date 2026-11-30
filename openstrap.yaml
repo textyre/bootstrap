@@ -27,6 +27,7 @@ targets:
       timeoutMs: 1800000
     ansible:
       target: bootstrap-target
-      # master's image by default; another branch's with BOOTSTRAP_IMAGE_TAG=branch-<branch> (or sha-<commit>).
+      # master's image by default; another branch's with BOOTSTRAP_IMAGE_TAG=sha-<commit> or
+      # branch-<branch>, where a character other than A-Z a-z 0-9 . - is _<hex>: feature/x is branch-feature_2fx.
       image: ghcr.io/textyre/bootstrap/control-plane:${BOOTSTRAP_IMAGE_TAG:-latest}
       playbook: playbooks/site.yml
