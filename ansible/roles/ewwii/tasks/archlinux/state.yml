@@ -1,0 +1,16 @@
+---
+# When it is gathered: yay/tasks/build-aur-package.yml.
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+    manager: pacman
+  when: ansible_facts['packages'] is not defined
+
+- name: Compare the installed commit with {{ ewwii_ref }}
+  ansible.builtin.set_fact:
+    _ewwii_current: >-
+      {{ _ewwii_installed_commit | length > 0 and ewwii_ref.startswith(_ewwii_installed_commit) }}
+  vars:
+    _ewwii_package_facts: "{{ ansible_facts['packages'][ewwii_package] | default([]) | first | default({}) }}"
+    _ewwii_installed_commit: >-
+      {{ _ewwii_package_facts.version | default('') | regex_findall(ewwii_version_commit_pattern)
+         | first | default('') }}

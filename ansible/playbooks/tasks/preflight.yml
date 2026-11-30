@@ -1,0 +1,26 @@
+---
+# Before a playbook changes the machine: Python for Ansible's modules, the facts, and the owner's
+# password. site.yml runs it through both playbooks; the password is checked once.
+
+- name: Python on the target
+  ansible.builtin.import_role:
+    name: python_bootstrap
+  tags: [always]
+
+- name: Gather facts
+  ansible.builtin.setup:
+  tags: [always]
+
+- name: Preflight the owner's password age
+  ansible.builtin.include_role:
+    name: user
+    tasks_from: preflight.yml
+    apply:
+      tags: [always]
+  when: _playbook_preflight_done is not defined
+  tags: [always]
+
+- name: Remember that the preflight passed
+  ansible.builtin.set_fact:
+    _playbook_preflight_done: true
+  tags: [always]

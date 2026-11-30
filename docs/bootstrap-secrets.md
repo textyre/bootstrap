@@ -51,7 +51,7 @@ the Ansible execution. Runs to a shared controller using different targets or
 changing credentials must be serialized across the whole deployment, because
 the password and key arrive in separate steps.
 
-The final step runs one workstation playbook with
+The final step runs `site.yml` with
 `--become-password-file /run/secrets/sudo-password` and
 `--private-key /run/secrets/ssh-key`. Only the public target host, port and user
 are supplied through `docker exec --env NAME`. No persistent plaintext secret

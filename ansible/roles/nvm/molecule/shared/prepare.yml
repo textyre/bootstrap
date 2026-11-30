@@ -1,0 +1,22 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Create the user
+      ansible.builtin.user:
+        name: dev
+        create_home: true
+
+    - name: Install what becoming that user needs
+      ansible.builtin.package:
+        name: [acl, sudo]
+        state: present
+
+    - name: Create directories the role must and must not clean up
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: [/opt/node/v1.2.3, /opt/node/other, /opt/keep-me]

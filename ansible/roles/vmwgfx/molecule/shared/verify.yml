@@ -1,0 +1,97 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  vars_files: [vars.yml]
+  vars:
+    _vmwgfx_test_kernel: "{{ vmwgfx_kernel | default(ansible_facts['kernel']) }}"
+  tasks:
+    - name: Choose the kernel
+      ansible.builtin.import_tasks: tasks/kernel.yml
+
+    - name: Verify the Arch build
+      when: ansible_facts['os_family'] == 'Archlinux'
+      block:
+        # A refresh that fails must be repeated by the next run, although the module does not change again.
+        - name: Forget the build, and the module as if a kernel update had removed it
+          ansible.builtin.file:
+            path: "/usr/lib/modules/{{ _vmwgfx_test_kernel }}/updates/{{ item }}"
+            state: absent
+          loop: [vmwgfx.bootstrap, vmwgfx.ko]
+
+        - name: Run the role with a refresh that fails
+          block:
+            - name: Run the role
+              ansible.builtin.include_role:
+                name: vmwgfx
+              vars:
+                vmwgfx_refresh_commands: [["false"]]
+
+            - name: Note that it did not fail
+              ansible.builtin.set_fact:
+                _vmwgfx_test_passed: true
+          rescue:
+            - name: Note that it failed
+              ansible.builtin.set_fact:
+                _vmwgfx_test_passed: false
+
+        - name: Look for what it left
+          ansible.builtin.stat:
+            path: "/usr/lib/modules/{{ _vmwgfx_test_kernel }}/updates/{{ item }}"
+          loop: [vmwgfx.refresh-pending, vmwgfx.bootstrap]
+          register: _vmwgfx_test_left
+
+        - name: Assert that it failed, left the refresh pending and recorded nothing
+          ansible.builtin.assert:
+            that:
+              - not _vmwgfx_test_passed
+              - _vmwgfx_test_left.results[0].stat.exists
+              - not _vmwgfx_test_left.results[1].stat.exists
+
+        - name: Run the role again
+          ansible.builtin.include_role:
+            name: vmwgfx
+
+        - name: Assert that it refreshed
+          ansible.builtin.assert:
+            that: _vmwgfx_refresh is changed
+
+        # The record alone must not hide an unfinished refresh (patches changed, refresh failed, changed back).
+        - name: Leave an unfinished refresh beside a matching record
+          ansible.builtin.copy:
+            dest: "/usr/lib/modules/{{ _vmwgfx_test_kernel }}/updates/vmwgfx.refresh-pending"
+            content: "unfinished\n"
+            mode: "0644"
+
+        - name: Run the role once more
+          ansible.builtin.include_role:
+            name: vmwgfx
+
+        - name: Find the records
+          ansible.builtin.find:
+            paths: /usr/lib/modules
+            patterns: ["vmwgfx.bootstrap", "vmwgfx.ko", "vmwgfx.refresh-pending"]
+            recurse: true
+            file_type: file
+          register: _vmwgfx_verify_files
+
+        - name: Assert that the module is installed and nothing is pending
+          ansible.builtin.assert:
+            that:
+              - _vmwgfx_verify_names | select('search', 'updates/vmwgfx.ko$') | list | length == 1
+              - _vmwgfx_verify_names | select('search', 'updates/vmwgfx.bootstrap$') | list | length == 1
+              - _vmwgfx_verify_names | select('search', 'refresh-pending$') | list | length == 0
+          vars:
+            _vmwgfx_verify_names: "{{ _vmwgfx_verify_files.files | map(attribute='path') | list }}"
+
+        - name: Find build directories left behind
+          ansible.builtin.find:
+            paths: /var/tmp
+            patterns: "bootstrap-vmwgfx-*"
+            file_type: any
+          register: _vmwgfx_verify_left
+
+        - name: Assert that none is left
+          ansible.builtin.assert:
+            that: _vmwgfx_verify_left.matched == 0

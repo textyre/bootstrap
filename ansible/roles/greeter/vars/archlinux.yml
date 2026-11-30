@@ -1,0 +1,28 @@
+---
+greeter_nody_package: nody-greeter
+greeter_nody_config: /etc/lightdm/web-greeter.yml
+# The files the built package may hold.
+greeter_nody_package_paths:
+  - etc/lightdm/(Xgreeter|web-greeter\.yml)
+  - etc/xdg/lightdm/lightdm\.conf\.d/90-greeter-wrapper\.conf
+  - opt/nody-greeter/
+  - usr/bin/nody-greeter
+  - usr/share/applications/nody-greeter\.desktop
+  - usr/share/bash-completion/completions/nody-greeter
+  - usr/share/icons/hicolor/scalable/apps/com\.github\.jezerm\.nody-greeter\.svg
+  - usr/share/web-greeter/
+  - usr/share/xgreeters/nody-greeter\.desktop
+  - usr/share/zsh/vendor-completions/_nody-greeter
+# Those of them root runs or reads (LightDM's configuration and wrapper, shell completions): sha256 of
+# the same files in the sources, https://github.com/JezerM/nody-greeter tag 1.6.2, dist/.
+greeter_nody_package_contents:
+  etc/lightdm/Xgreeter: 976e4660c71792c37ecd0911f859e5c60d8061f71053a1586d4e40fd8670e73e
+  etc/lightdm/web-greeter.yml: a80ac1d92c881ca18ddc391919fa746196ad2c27600e2d0a22f2f9525c3b4c8e
+  etc/xdg/lightdm/lightdm.conf.d/90-greeter-wrapper.conf: 3b2cf10a6311649b3741e2e3686a8a982b99e85db60ee5fa112f857b5eba77dd
+  usr/share/applications/nody-greeter.desktop: 5469567079ce331449d4428e2edb411ca08bdb7a2b2d1f2da34358f39886a7d9
+  usr/share/bash-completion/completions/nody-greeter: 8171dacdf4a305f982f3924d3f4b4240a5f34e9413a4821888dc96a9e2a4c05e
+  usr/share/xgreeters/nody-greeter.desktop: 7155f23caff438e66992c1e675b06878cd08db1e032b484571fd7aa6531a5415
+  usr/share/zsh/vendor-completions/_nody-greeter: 0f2503726fa24ddb9f21566820f34687125ab1fe189bdadcc54ac5369e6745ec
+# What node-gtk compiles against. git and base-devel are the packages role's; pacman installs the
+# package's own dependencies with it.
+greeter_nody_build_packages: [gobject-introspection, cairo]

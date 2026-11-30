@@ -1,0 +1,40 @@
+---
+- name: Install the kernel's headers and gpg
+  ansible.builtin.package:
+    name: "{{ vmwgfx_packages }}"
+    state: present
+
+# Only root can enter it: root builds a kernel module from what is in it.
+- name: Create the build directory
+  ansible.builtin.tempfile:
+    state: directory
+    path: "{{ vmwgfx_build_root }}"
+    prefix: bootstrap-vmwgfx-
+  register: _vmwgfx_work
+
+# Only vmwgfx is checked out: a blobless shallow sparse clone of one tag.
+- name: Clone the kernel's tag
+  ansible.builtin.command:
+    argv: [git, clone, --quiet, --depth, "1", --filter=blob:none, --sparse,
+           --branch, "{{ _vmwgfx_tag }}", "{{ vmwgfx_stable_repo }}", "{{ _vmwgfx_src }}"]
+    creates: "{{ _vmwgfx_src }}"
+  register: _vmwgfx_clone
+  failed_when: _vmwgfx_clone.rc != 0
+
+- name: Fetch the tag object
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vmwgfx_src }}", fetch, --quiet, --depth, "1", origin,
+           "refs/tags/{{ _vmwgfx_tag }}:refs/tags/{{ _vmwgfx_tag }}"]
+  register: _vmwgfx_tag_fetch
+  changed_when: false
+  failed_when: _vmwgfx_tag_fetch.rc != 0
+
+- name: Verify the tag
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/signature.yml"
+
+- name: Check out vmwgfx
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vmwgfx_src }}", sparse-checkout, set, "{{ vmwgfx_source_dir }}"]
+  register: _vmwgfx_checkout
+  changed_when: true
+  failed_when: _vmwgfx_checkout.rc != 0

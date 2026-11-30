@@ -177,13 +177,13 @@ openstrap connect bootstrap-target --local --run "id -un"
 
 ### Docker или контейнер недоступен
 
-Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет один workstation Docker exec. Secret rotation заменяет service task, сохраняя home; новый образ выбирается отдельным действием.
+Cloud-init устанавливает Docker, инициализирует single-node Swarm с route-local IP и создаёт host-network service `bootstrap-control-plane` с одной replica и persistent home. OpenStrap проверяет `1/1`, доставляет sudo и private key через stdin в native Docker secrets и выполняет `site.yml` Docker exec. Secret rotation заменяет service task, сохраняя home; каждый запуск скачивает образ и перезапускает service, если тег указывает на новый.
 
 Cloud-init работает от root, readiness/rotation/exec используют non-interactive sudo. Проверьте `docker service ps bootstrap-control-plane` и `docker service ls` replicas `1/1`. Existing VM не принимает changed cloud-init и не преобразует standalone container в Swarm; image/controller update выбирается явно.
 
 ### Native secret или sudo недоступен
 
-Проверьте OS keychain service `bootstrap` и текущий target sudo-пароль. Замените `BOOTSTRAP_TARGET_SUDO_PASSWORD` через `openstrap secret set NAME` со скрытым вводом. Secret Service нужен на Linux, Keychain на macOS, Credential Manager на Windows.
+Проверьте хранилище секретов ОС и текущий target sudo-пароль. Замените `BOOTSTRAP_TARGET_SUDO_PASSWORD` через `openstrap secret set NAME` со скрытым вводом. Secret Service нужен на Linux, Keychain на macOS, Credential Manager на Windows.
 
 Ansible Vault и adapter удалены. Blueprint создаёт native Swarm secret через stdin и монтирует password/key `/run/secrets` mode `0400`. При update failure проверьте native service status/rollback; secret contents не выводите. См. [Bootstrap Secrets](../docs/bootstrap-secrets.md).
 
@@ -209,7 +209,7 @@ Syntax/lint и ARA выполняются native Docker exec внутри тек
 
 Molecule работает в существующих `.github/workflows/molecule.yml` и `molecule-vagrant.yml`; запуск CI отдельный. Syntax/lint/full deployment не подтверждают все Molecule scenarios.
 
-Сохраняйте полезный command/exit/error; unexecuted checks отмечайте unverified. Обычный запуск применяет workstation один раз. Повторное применение и проверка идемпотентности выбираются отдельно.
+Сохраняйте полезный command/exit/error; unexecuted checks отмечайте unverified. Обычный запуск применяет `site.yml` один раз. Повторное применение и проверка идемпотентности выбираются отдельно.
 
 ## Полезные read-only проверки
 

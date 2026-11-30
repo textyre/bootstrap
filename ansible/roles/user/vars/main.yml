@@ -7,3 +7,9 @@ _user_supported_os:
   - RedHat
   - Void
   - Gentoo
+
+# shadow(5), read by tasks/preflight.yml.
+_user_shadow_file: /etc/shadow
+_user_shadow_changed_field: 3        # days from the epoch to the last password change
+_user_shadow_forced_change: "0"      # the user must change the password at the next login
+_user_seconds_per_day: 86400

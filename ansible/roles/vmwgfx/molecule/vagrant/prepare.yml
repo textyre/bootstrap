@@ -1,0 +1,6 @@
+---
+- name: Prepare the platform
+  ansible.builtin.import_playbook: ../../../../molecule/shared/prepare-vagrant.yml
+
+- name: Prepare the role
+  ansible.builtin.import_playbook: ../shared/prepare.yml

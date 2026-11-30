@@ -1,0 +1,33 @@
+---
+- name: Run the user's default Node
+  ansible.builtin.command:
+    argv: ["{{ _nvm_dir }}/versions/node/{{ _nvm_node }}/bin/node", --version]
+  become: true
+  become_user: "{{ nvm_user }}"
+  register: _nvm_verify_user
+  changed_when: false
+  failed_when: _nvm_verify_user.rc != 0 or _nvm_verify_user.stdout != _nvm_node
+
+- name: Run root's Node
+  ansible.builtin.command:
+    argv: ["{{ nvm_root_node_link }}", --version]
+  register: _nvm_verify_root
+  changed_when: false
+  failed_when: _nvm_verify_root.rc != 0 or _nvm_verify_root.stdout != nvm_root_node_version
+  when: nvm_root_node | bool
+
+- name: Read who owns root's Node
+  ansible.builtin.stat:
+    path: "{{ nvm_root_node_link }}"
+    follow: true
+  register: _nvm_verify_owner
+  when: nvm_root_node | bool
+
+- name: Assert that only root can change root's Node
+  ansible.builtin.assert:
+    that:
+      - _nvm_verify_owner.stat.pw_name == 'root'
+      - not _nvm_verify_owner.stat.wgrp
+      - not _nvm_verify_owner.stat.woth
+    quiet: true
+  when: nvm_root_node | bool

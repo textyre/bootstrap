@@ -1,0 +1,6 @@
+---
+_reboot_boundary_supported_os: [Archlinux, Debian, RedHat, Void, Gentoo]
+# Exists while the distribution asks for a reboot.
+reboot_boundary_request_file: /run/reboot-required
+# A file of the running kernel's package, where the package manager removes it on an upgrade.
+reboot_boundary_kernel_file: ""

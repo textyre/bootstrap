@@ -1,0 +1,11 @@
+---
+# build-aur-package.yml runs it, so every caller has the user.
+
+- name: Create the AUR build user without sudo
+  ansible.builtin.user:
+    name: "{{ yay_aur_build_user }}"
+    system: true
+    create_home: true
+    shell: /usr/bin/nologin
+    comment: "AUR builds without sudo (managed by Ansible)"
+  tags: ['aur', 'setup']

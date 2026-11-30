@@ -1,0 +1,6 @@
+---
+_python_bootstrap_release_file: /etc/os-release
+# Distributions (ID of os-release) the role can install Python on: tasks/<ID>.yml.
+_python_bootstrap_supported: [arch]
+python_bootstrap_arch_keyring: archlinux-keyring
+python_bootstrap_arch_packages: [python, inetutils]

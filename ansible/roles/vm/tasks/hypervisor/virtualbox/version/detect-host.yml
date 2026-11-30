@@ -1,22 +1,51 @@
 ---
-# Keep parsing close to the read-only probe so the enforcement step receives
-# a plain version string instead of kernel log text.
-- name: "VirtualBox: Detect host version from kernel log"
-  ansible.builtin.shell: |
-    set -o pipefail
+# Order: the override; the guest property the host publishes to installed Guest Additions; then the
+# vboxguest "host-version:" kernel line. vboxguest 7.2.22 no longer logs that line (measured on an
+# Arch guest: its boots only show "Successfully loaded version 7.2.22"), so with it installed the
+# kernel log alone cannot say which host the guest now runs on, for example after a downgrade.
 
-    if [ -n {{ vm_vbox_host_version_override | quote }} ]; then
-      printf '%s\n' {{ vm_vbox_host_version_override | quote }}
-      exit 0
-    fi
+- name: "VirtualBox: Check for VBoxControl"
+  ansible.builtin.stat:
+    path: "{{ vm_vbox_control }}"
+  register: _vm_vbox_control
 
-    {
-      if command -v journalctl >/dev/null 2>&1; then
-        journalctl -k --no-pager -q 2>/dev/null || true
-      fi
-      dmesg 2>/dev/null || true
-    } | sed -n 's/.*host-version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' | tail -n 1
-  args:
-    executable: /bin/bash
-  register: vm_vbox_host_version_detected
+# VBoxControl fails when the kernel module it talks to is not loaded; the log is asked then.
+- name: "VirtualBox: Read the host version the host publishes"
+  ansible.builtin.command:
+    argv: ["{{ vm_vbox_control }}", --nologo, guestproperty, get, "{{ vm_vbox_host_version_property }}"]
+  register: _vm_vbox_host_property
   changed_when: false
+  failed_when: _vm_vbox_host_property.rc not in [0, 1]
+  check_mode: false
+  when: _vm_vbox_control.stat.exists
+
+- name: "VirtualBox: Read the kernel log of systemd"
+  ansible.builtin.command:
+    argv: [journalctl, -k, --no-pager, -q]
+  register: _vm_vbox_kernel_journal
+  changed_when: false
+  failed_when: _vm_vbox_kernel_journal.rc not in [0, 1]
+  check_mode: false
+  when: ansible_facts['service_mgr'] == 'systemd'
+
+- name: "VirtualBox: Read the kernel ring buffer"
+  ansible.builtin.command:
+    argv: [dmesg]
+  register: _vm_vbox_kernel_ring
+  changed_when: false
+  failed_when: _vm_vbox_kernel_ring.rc not in [0, 1]
+  check_mode: false
+
+- name: "VirtualBox: Set the host version"
+  ansible.builtin.set_fact:
+    vm_vbox_host_version_detected:
+      stdout: >-
+        {{ vm_vbox_host_version_override
+           or (_vm_vbox_property_versions | first | default(''))
+           or (_vm_vbox_log_versions | last | default('')) }}
+  vars:
+    _vm_vbox_property_versions: >-
+      {{ _vm_vbox_host_property.stdout | default('') | regex_findall(vm_vbox_host_version_property_pattern) }}
+    _vm_vbox_log_versions: >-
+      {{ (_vm_vbox_kernel_journal.stdout | default('') ~ '\n' ~ _vm_vbox_kernel_ring.stdout | default(''))
+         | regex_findall(vm_vbox_host_version_log_pattern) }}

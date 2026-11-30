@@ -1,0 +1,25 @@
+---
+- name: Load the OS-specific variables
+  ansible.builtin.include_vars: "{{ item }}"
+  with_first_found:
+    - files: ["{{ role_path }}/vars/{{ ansible_facts['os_family'] | lower }}.yml"]
+      skip: true
+
+- name: Check whether the distribution asks for a reboot
+  ansible.builtin.stat:
+    path: "{{ reboot_boundary_request_file }}"
+  register: _reboot_boundary_request
+
+- name: Check that the running kernel is still installed
+  ansible.builtin.stat:
+    path: "{{ reboot_boundary_kernel_file }}"
+  register: _reboot_boundary_kernel
+  when: reboot_boundary_kernel_file | length > 0
+
+- name: Decide whether a reboot is required
+  ansible.builtin.set_fact:
+    _reboot_boundary_required: >-
+      {{ _reboot_boundary_request.stat.exists
+         or (reboot_boundary_kernel_file | length > 0
+             and ansible_facts['virtualization_type'] not in ['docker', 'container', 'podman']
+             and not _reboot_boundary_kernel.stat.exists) }}

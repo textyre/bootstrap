@@ -31,6 +31,20 @@ _vm_supported_hypervisors:
 #   https://docs.oracle.com/en/virtualization/virtualbox/7.0/user/AdvancedTopics.html
 vm_vbox_guest_service_name: vboxadd-service
 
+# Host version detection (version/detect-host.yml).
+vm_vbox_control: /usr/bin/VBoxControl
+vm_vbox_host_version_property: /VirtualBox/HostInfo/VBoxVer
+vm_vbox_host_version_property_pattern: 'Value:\s*([0-9][0-9.]*)'
+vm_vbox_host_version_log_pattern: 'host-version:\s*([0-9][0-9.]*)'
+
+# Services an ISO replacement stops first.
+vm_vbox_guest_service_names: [vboxservice, "{{ vm_vbox_guest_service_name }}"]
+
+# The greeter's GPU wrapper (configure/greeter-gpu.yml).
+vm_vbox_helper_dir: /usr/local/lib/bootstrap
+vm_vbox_greeter_wrapper: "{{ vm_vbox_helper_dir }}/virtualbox-lightdm-greeter-gpu"
+vm_vbox_greeter_dropin: /etc/lightdm/lightdm.conf.d/31-virtualbox-greeter-gpu.conf
+
 # Host/guest time must have a single authority. These are the system services
 # the role treats as an existing time-sync authority before disabling
 # hypervisor-provided time sync.

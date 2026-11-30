@@ -89,7 +89,6 @@ Override these through inventory, usually `inventory/group_vars/all/packages*.ym
 | `packages_ubuntu` | `[]` | Ubuntu package list passed to apt |
 | `packages_aur` | `[]` | Arch-only AUR packages requested by inventory |
 | `packages_aur_remove_conflicts` | `[]` | Arch packages to remove before installing AUR replacements |
-| `packages_aur_npm_allow_scripts` | `[]` | Pinned npm dependencies permitted to run install scripts while building selected AUR packages |
 | `packages_aur_transport_proxy_enabled` | `false` | Enables optional AUR transport proxy workaround |
 
 Package names are normally passed to the selected backend as-is. Ubuntu does

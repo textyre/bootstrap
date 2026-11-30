@@ -1,0 +1,8 @@
+---
+# vmwgfx with the hardware-cursor fix, for VirtualBox guests whose kernel lacks it (README.md).
+vmwgfx_enabled: true
+vmwgfx_virtualization_types: [virtualbox]   # guests whose display device needs the fix
+vmwgfx_kernel: "{{ ansible_facts['kernel'] }}"
+vmwgfx_build_root: /var/tmp
+vmwgfx_stable_repo: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
+vmwgfx_reboot_timeout: 900   # seconds the machine has to come back

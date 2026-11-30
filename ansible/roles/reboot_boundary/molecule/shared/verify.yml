@@ -1,0 +1,15 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read the decision
+      ansible.builtin.include_role:
+        name: reboot_boundary
+        tasks_from: required.yml
+
+    - name: Assert that a machine on its installed kernel needs no reboot
+      ansible.builtin.assert:
+        that: not _reboot_boundary_required
+      when: ansible_facts['virtualization_type'] not in ['docker', 'container', 'podman']

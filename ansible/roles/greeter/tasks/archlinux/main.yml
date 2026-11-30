@@ -1,0 +1,24 @@
+---
+# nody-greeter from the AUR, built with a Node of its own (README.md).
+
+- name: Load the Arch variables
+  ansible.builtin.include_vars: archlinux.yml
+
+# When it is gathered: yay/tasks/build-aur-package.yml.
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+    manager: pacman
+  when: ansible_facts['packages'] is not defined
+
+- name: Build nody-greeter
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/archlinux/build.yml"
+  when:
+    - greeter_nody_enabled | bool
+    - not ansible_check_mode
+    - ansible_facts['packages'][greeter_nody_package] is not defined
+      or _greeter_nody_version != greeter_nody_package_version
+  vars:
+    _greeter_nody_facts: "{{ ansible_facts['packages'][greeter_nody_package] | default([{}]) | first }}"
+    _greeter_nody_version: >-
+      {{ _greeter_nody_facts.version | default('')
+         ~ ('-' ~ _greeter_nody_facts.release if _greeter_nody_facts.release | default('', true) else '') }}

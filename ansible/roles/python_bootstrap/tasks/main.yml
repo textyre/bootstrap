@@ -1,0 +1,48 @@
+---
+# Only the raw module and no facts: everything else needs the Python this role installs.
+
+- name: Probe Python without requiring Python
+  ansible.builtin.raw: "test -x {{ python_bootstrap_interpreter }}"
+  become: false
+  register: _python_bootstrap_probe
+  changed_when: false
+  failed_when: _python_bootstrap_probe.rc not in [0, 1]
+  check_mode: false
+  tags: [always]
+
+- name: Read the distribution without requiring Python
+  ansible.builtin.raw: ". {{ _python_bootstrap_release_file }} && echo $ID"
+  become: false
+  register: _python_bootstrap_release
+  changed_when: false
+  failed_when: _python_bootstrap_release.rc != 0
+  check_mode: false
+  when: _python_bootstrap_probe.rc == 1
+  tags: [always]
+
+- name: Assert that the role can install Python there
+  ansible.builtin.assert:
+    that: _python_bootstrap_release.stdout | trim in _python_bootstrap_supported
+    fail_msg: >-
+      {{ inventory_hostname }} has no {{ python_bootstrap_interpreter }}, and the role cannot install it
+      on '{{ _python_bootstrap_release.stdout | trim }}'. Install Python there first.
+    quiet: true
+  when: _python_bootstrap_probe.rc == 1
+  tags: [always]
+
+- name: Install Python
+  ansible.builtin.include_tasks:
+    file: "{{ _python_bootstrap_release.stdout | trim }}.yml"
+    apply:
+      tags: [always]
+  when: _python_bootstrap_probe.rc == 1
+  tags: [always]
+
+- name: Verify Python
+  ansible.builtin.raw: "{{ python_bootstrap_interpreter }} --version"
+  become: false
+  register: _python_bootstrap_verify
+  changed_when: false
+  failed_when: _python_bootstrap_verify.rc != 0
+  when: not ansible_check_mode
+  tags: [always]

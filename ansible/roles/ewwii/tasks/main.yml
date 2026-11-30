@@ -1,0 +1,36 @@
+---
+# ewwii from a pinned commit. Its package and build are the distribution's: tasks/<os>.yml.
+
+- name: Assert that the operating system is supported
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] in _ewwii_supported_os
+    fail_msg: "OS family '{{ ansible_facts['os_family'] }}' is not supported: {{ _ewwii_supported_os | join(', ') }}."
+    quiet: true
+  tags: [ewwii]
+
+- name: Include the OS-specific tasks
+  ansible.builtin.include_tasks: "{{ item }}"
+  with_first_found:
+    - files: ["{{ role_path }}/tasks/{{ ansible_facts['os_family'] | lower }}/main.yml"]
+      skip: true
+  when: ewwii_enabled | bool
+  tags: [ewwii]
+
+- name: Record the ewwii phase
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_phase.yml
+  vars:
+    common_rpt_fact: "_ewwii_phases"
+    common_rpt_phase: "Build ewwii"
+    common_rpt_detail: "{{ ewwii_ref[:12] if ewwii_enabled | bool else 'disabled' }}"
+  tags: [ewwii, report]
+
+- name: Render the ewwii execution report
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: report_render.yml
+  vars:
+    common_rpt_fact: "_ewwii_phases"
+    common_rpt_title: "ewwii"
+  tags: [ewwii, report]

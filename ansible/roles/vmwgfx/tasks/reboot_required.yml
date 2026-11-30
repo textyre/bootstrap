@@ -1,0 +1,27 @@
+---
+# A reboot is required while the loaded module is not the one modprobe would load. Derived from the
+# machine on every run, so a run that stopped before the reboot asks for it again.
+
+- name: Look for the loaded module
+  ansible.builtin.stat:
+    path: "{{ _vmwgfx_loaded_srcversion_file }}"
+  register: _vmwgfx_loaded
+
+- name: Read the loaded module's source version
+  ansible.builtin.slurp:
+    src: "{{ _vmwgfx_loaded_srcversion_file }}"
+  register: _vmwgfx_loaded_srcversion
+  when: _vmwgfx_loaded.stat.exists
+
+- name: Read the installed module's source version
+  ansible.builtin.command:
+    argv: [modinfo, -k, "{{ vmwgfx_kernel }}", -F, srcversion, "{{ vmwgfx_module }}"]
+  register: _vmwgfx_installed_srcversion
+  changed_when: false
+  failed_when: _vmwgfx_installed_srcversion.rc != 0
+
+- name: Decide whether a reboot is required
+  ansible.builtin.set_fact:
+    _vmwgfx_reboot_required: >-
+      {{ _vmwgfx_loaded.stat.exists
+         and _vmwgfx_loaded_srcversion.content | b64decode | trim != _vmwgfx_installed_srcversion.stdout | trim }}

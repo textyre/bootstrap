@@ -1,0 +1,60 @@
+---
+# A ref can be moved to another commit, or to another tag with a genuine signature. The signature
+# says who made the tag, the name inside it which version that is, and the checkout must be its commit.
+
+- name: Create a keyring for the keys stable tags are signed with
+  ansible.builtin.file:
+    path: "{{ _vmwgfx_keyring }}"
+    state: directory
+    mode: "0700"
+
+- name: Copy the keys
+  ansible.builtin.copy:
+    src: "keys/{{ item }}"
+    dest: "{{ _vmwgfx_work.path }}/{{ item }}"
+    mode: "0600"
+  loop: "{{ vmwgfx_tag_keys }}"
+
+- name: Import the keys
+  ansible.builtin.command:
+    argv: [gpg, --batch, --homedir, "{{ _vmwgfx_keyring }}", --import, "{{ _vmwgfx_work.path }}/{{ item }}"]
+  loop: "{{ vmwgfx_tag_keys }}"
+  register: _vmwgfx_keys
+  changed_when: true
+  failed_when: _vmwgfx_keys.rc != 0
+
+- name: Verify the tag's signature
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vmwgfx_src }}", verify-tag, "{{ _vmwgfx_tag }}"]
+  environment:
+    GNUPGHOME: "{{ _vmwgfx_keyring }}"
+  register: _vmwgfx_tag_signature
+  changed_when: false
+  failed_when: _vmwgfx_tag_signature.rc != 0
+
+- name: Read the signed tag
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vmwgfx_src }}", cat-file, tag, "{{ _vmwgfx_tag }}"]
+  register: _vmwgfx_tag_object
+  changed_when: false
+  failed_when: _vmwgfx_tag_object.rc != 0
+
+- name: Read the commit that is checked out
+  ansible.builtin.command:
+    argv: [git, -C, "{{ _vmwgfx_src }}", rev-parse, HEAD]
+  register: _vmwgfx_head
+  changed_when: false
+  failed_when: _vmwgfx_head.rc != 0
+
+# The header ends at the first empty line; everything after it is the tagger's text.
+- name: Assert that the signed tag is the kernel's, and its commit the checkout
+  ansible.builtin.assert:
+    that:
+      - "('tag ' ~ _vmwgfx_tag) in _vmwgfx_tag_header"
+      - "('object ' ~ _vmwgfx_head.stdout) in _vmwgfx_tag_header"
+    fail_msg: >-
+      The tag {{ _vmwgfx_tag }} of {{ vmwgfx_stable_repo }} is signed, but its header says
+      '{{ _vmwgfx_tag_header | join("; ") }}'.
+    quiet: true
+  vars:
+    _vmwgfx_tag_header: "{{ (_vmwgfx_tag_object.stdout.split('\n\n') | first).splitlines() }}"

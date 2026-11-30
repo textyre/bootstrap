@@ -1,7 +1,7 @@
 # Ansible Workstation Bootstrap
 
 Системный Ansible работает внутри Docker Swarm service `bootstrap-control-plane`
-и выполняет один полный [playbooks/workstation.yml](playbooks/workstation.yml)
+и выполняет [playbooks/site.yml](playbooks/site.yml): подготовку, рабочую станцию и vmwgfx,
 на Arch `bootstrap-target` по SSH.
 
 ## Запуск
@@ -11,15 +11,15 @@ Set-Location D:/projects/bootstrap
 openstrap run --local --host-port 2251
 ```
 
-OpenStrap создаёт disposable full clone `arch-base/base` и Ubuntu 24.04 Docker
+OpenStrap создаёт disposable full clone `arch-base/base-2026-11` и Ubuntu 24.04 Docker
 host. Cloud-init устанавливает Docker, инициализирует single-node Swarm и создаёт
 service из готового `ghcr.io/textyre/bootstrap/control-plane:latest`. После
 проверки `1/1` replicas OpenStrap создаёт и монтирует два native Docker secrets,
-затем выполняет workstation через один `docker exec`.
+затем выполняет `site.yml` через один `docker exec`.
 
 Образ Ubuntu 26.04 содержит Python, системный Ansible, ansible-lint и SSH tools
 из APT, ARA 1.7.3, Galaxy collections и public `/opt/bootstrap/ansible` source.
-Все исходные 31 роль входят в образ. `requirements.txt` остаётся input для
+Все роли входят в образ. `requirements.txt` остаётся input для
 существующих CI/Vagrant workflows. На controller используются Docker-команды
 напрямую; Git checkout, Task, Compose и сборка ему не нужны.
 
@@ -70,20 +70,20 @@ test -n "$container"
 sudo --non-interactive --preserve-env=BOOTSTRAP_TARGET_HOST,BOOTSTRAP_TARGET_PORT,BOOTSTRAP_TARGET_USER \
   flock /run/lock/bootstrap-control-plane.lock docker exec \
   --env BOOTSTRAP_TARGET_HOST --env BOOTSTRAP_TARGET_PORT --env BOOTSTRAP_TARGET_USER \
-  "$container" ansible-playbook playbooks/workstation.yml \
+  "$container" ansible-playbook playbooks/site.yml \
   --become-password-file /run/secrets/sudo-password --private-key /run/secrets/ssh-key
 ```
 
 Произвольный `openstrap connect --run` не добавляет blueprint secrets. Ansible
 source находится внутри образа; изменение локального checkout требует новой
 публикации и явно выбранного обновления image. Повторный OpenStrap run rotates
-secrets/task и применяет workstation, но не выбирает новый образ. Existing VM с
+secrets/task и применяет `site.yml`, а новый образ по тегу скачивает сам. Existing VM с
 прежним standalone container не превращается в Swarm автоматически.
 
 ## Проверки и ARA
 
 ```bash
-sudo -n docker exec "$container" ansible-playbook playbooks/workstation.yml --syntax-check
+sudo -n docker exec "$container" ansible-playbook playbooks/site.yml --syntax-check
 sudo -n docker exec "$container" ansible-lint playbooks/workstation.yml roles/user/ roles/chezmoi/
 sudo -n docker exec "$container" ansible-lint playbooks/ roles/
 sudo -n docker exec -it "$container" ara-manage runserver 127.0.0.1:8000
@@ -101,9 +101,10 @@ password-required sudo, mode mounts и отсутствие credentials в ARA.
 ## Роли
 
 Порядок задан в `playbooks/workstation.yml`: `reflector`, `package_manager`,
-`packages`, `timezone`, `locale`, `hostname`, `hostctl`, `vconsole`, `ntp`,
+`packages`, `nvm`, `ewwii`, `timezone`, `locale`, `hostname`, `hostctl`, `vconsole`, `ntp`,
 `ntp_audit`, `pam_hardening`, `vm`, `gpu_drivers`, `sysctl`, `power_management`,
 `user`, `ssh_keys`, `teleport`, `ssh`, `fail2ban`, `git`, `shell`, `docker`,
 `firewall`, `caddy`, `vaultwarden`, `xorg`, `greeter`, `lightdm`, `zen_browser`,
-`chezmoi`. Bare Arch Python bootstrap и fact gathering находятся в том же playbook.
-`prepare_system.yml` и `mirrors-update.yml` остаются отдельными playbooks.
+`chezmoi`. Перед ролями идёт `playbooks/tasks/preflight.yml`: `python_bootstrap`, facts и возраст пароля владельца.
+`site.yml` выполняет `prepare_system.yml`, роль `reboot_boundary`, `workstation.yml` и `vmwgfx.yml`;
+`mirrors-update.yml` остаётся отдельным playbook.

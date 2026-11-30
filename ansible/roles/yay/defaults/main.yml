@@ -4,6 +4,7 @@
 
 # URL репозитория yay в AUR
 yay_source_url: "https://aur.archlinux.org/yay.git"
+yay_aur_ref: a856562dc26bb1ea060e167983cd22ca6bcac9ec   # the AUR commit of the PKGBUILD used
 
 # Управление фазами роли.
 # По умолчанию роль сохраняет старое поведение: setup helper + install AUR packages.
@@ -14,6 +15,10 @@ yay_manage_aur_packages: true
 # makepkg нельзя запускать от root; этот user НЕ совпадает с личным аккаунтом.
 # Ref: https://github.com/kewlfft/ansible-aur#create-the-aur_builder-user
 yay_builder_user: "aur_builder"
+
+# Builds AUR packages for build-aur-package.yml, without sudo. Root checks and installs the result;
+# what that leaves open is in README.md.
+yay_aur_build_user: "aur_build"
 
 # Имя файла в /etc/sudoers.d/ для NOPASSWD pacman
 yay_builder_sudoers_file: "yay-aur-builder"
@@ -29,4 +34,27 @@ yay_build_deps:
 yay_packages_aur: []
 yay_packages_aur_remove_conflicts: []
 yay_packages_official: []
-yay_npm_allow_scripts: []
+
+# Removed before yay is reinstalled: a broken yay of the same version would count as installed.
+yay_self_conflicts: [yay]
+yay_self_paths:
+  - usr/bin/yay
+  - usr/share/(bash-completion|fish|zsh|locale|licenses|man|yay)/
+
+# One AUR package built by tasks/build-aur-package.yml. Other roles pass these.
+yay_aur_build_root: /var/tmp
+yay_aur_build_user_for: "{{ yay_aur_build_user }}"   # who builds it
+yay_aur_build_pkgbuild_edits: []    # [{name, regexp, replace}]; each must change the PKGBUILD
+yay_aur_build_wrapper: []           # command that runs makepkg, e.g. nvm-exec
+yay_aur_build_makepkg_args: []
+yay_aur_build_environment: {}
+yay_aur_build_paths: []             # regular expressions of the only files it may hold; ending with /, of a directory
+yay_aur_build_contents: {}          # {path: sha256}: files root runs or reads, whose content is known
+yay_aur_build_conflicts: []         # removed once the package is built, before it is installed
+yay_aur_build_pacman_args: ""
+# Where Arch's perl tools (pod2man) are; makepkg's builds need them.
+yay_build_path: /usr/bin/core_perl:/usr/bin/vendor_perl:/usr/bin/site_perl
+
+# What install-aur-package.yml unpacks and checks, and the package it makes of that.
+_yay_aur_build_unpacked: "{{ _yay_aur_build_checked.path }}/unpacked"
+_yay_aur_build_copy: "{{ _yay_aur_build_checked.path }}/{{ yay_aur_build_name }}-checked.pkg.tar"

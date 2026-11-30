@@ -121,7 +121,7 @@
 
 ### Native runtime secrets
 
-- [ ] Один sudo entry `BOOTSTRAP_TARGET_SUDO_PASSWORD` в OS keychain service `bootstrap`
+- [ ] `ARCH_BASE_SSH_KEY` и `BOOTSTRAP_TARGET_SUDO_PASSWORD` в хранилище секретов ОС
 - [ ] Password/key payloads идут только stdin в native `docker secret create NAME -`
 - [ ] Root-owned memory-backed mounts `/run/secrets/sudo-password` и `/run/secrets/ssh-key`, mode `0400`
 - [ ] Ansible native `--become-password-file` и `--private-key`; env только public target values

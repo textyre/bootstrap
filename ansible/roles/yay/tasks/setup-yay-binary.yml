@@ -49,80 +49,19 @@
   tags: ['aur', 'setup']
 
 - name: Build and install yay
+  ansible.builtin.include_tasks: build-aur-package.yml
+  vars:
+    yay_aur_build_name: yay
+    yay_aur_build_url: "{{ yay_source_url }}"
+    yay_aur_build_ref: "{{ yay_aur_ref }}"
+    # yay_builder_user runs yay and may run pacman as root, so no less trusted user builds it.
+    yay_aur_build_user_for: "{{ yay_builder_user }}"
+    yay_aur_build_conflicts: "{{ yay_self_conflicts }}"
+    yay_aur_build_paths: "{{ yay_self_paths }}"
   when: >-
     yay_exists.rc != 0 or
     'not found' in (yay_ldd.stdout | default(''))
   tags: ['aur', 'setup']
-  block:
-    - name: Create temp build directory
-      become: true
-      become_user: "{{ yay_builder_user }}"
-      ansible.builtin.tempfile:
-        state: directory
-        prefix: yay_build_
-      register: yay_build_dir
-
-    - name: Clone yay from AUR
-      become: true
-      become_user: "{{ yay_builder_user }}"
-      ansible.builtin.git:
-        repo: "{{ yay_source_url }}"
-        dest: "{{ yay_build_dir.path }}/yay"
-        depth: 1
-        version: master
-
-    - name: Build yay package
-      vars:
-        _yay_command_path: >-
-          {{ ansible_facts.get('env', {}).get(
-            'PATH',
-            '/usr/local/sbin:/usr/local/bin:/usr/bin'
-          ) }}
-      become: true
-      become_user: "{{ yay_builder_user }}"
-      ansible.builtin.command:
-        cmd: makepkg --noconfirm
-        chdir: "{{ yay_build_dir.path }}/yay"
-      environment:
-        PATH: >-
-          {{ _yay_command_path }}{{ ':/usr/bin/core_perl:/usr/bin/vendor_perl:/usr/bin/site_perl'
-             if ansible_facts['os_family'] == 'Archlinux' else '' }}
-      changed_when: true
-
-    - name: Find built yay package
-      ansible.builtin.find:
-        paths: "{{ yay_build_dir.path }}/yay"
-        patterns: "yay-*.pkg.tar*"
-        excludes: "*-debug-*"
-      register: yay_pkg
-
-    - name: Assert yay package was built
-      ansible.builtin.assert:
-        that:
-          - yay_pkg.matched | int > 0
-        fail_msg: >-
-          makepkg finished but no yay package archive was found in
-          {{ yay_build_dir.path }}/yay. Expected a file matching
-          yay-*.pkg.tar*.
-        success_msg: "Built yay package archive found"
-
-    - name: Remove stale yay package before reinstall
-      community.general.pacman:
-        name: yay
-        state: absent
-      failed_when: false
-
-    - name: Install yay package
-      community.general.pacman:
-        name: "{{ yay_pkg.files[0].path }}"
-        state: present
-
-  always:
-    - name: Clean up build directory
-      ansible.builtin.file:
-        path: "{{ yay_build_dir.path }}"
-        state: absent
-      when: yay_build_dir is defined
 
 - name: Verify yay installed for the AUR builder
   # The role promise is not just "the binary exists"; the AUR builder must be

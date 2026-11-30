@@ -1,0 +1,10 @@
+---
+# Last. The request for a reboot needs no record: reboot_required.yml compares the loaded module with
+# the installed one on every run.
+- name: Record the build
+  ansible.builtin.copy:
+    dest: "{{ _vmwgfx_record }}"
+    content: "{{ _vmwgfx_stamp }}\n"
+    owner: root
+    group: root
+    mode: "0644"

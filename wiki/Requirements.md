@@ -2,10 +2,10 @@
 
 ## Bootstrap
 
-- Windows имеет установленный OpenStrap CLI, VirtualBox и подключённые provider/SSH/keychain plugins.
-- Sudo-пароль target сохранён в keychain service `bootstrap`; configured SSH identity остаётся локальным файлом. См. [Bootstrap Secrets](../docs/bootstrap-secrets.md).
+- Windows имеет установленный OpenStrap CLI v0.1.13 или новее, VirtualBox и подключённые provider/SSH/keychain plugins.
+- `ARCH_BASE_SSH_KEY` и `BOOTSTRAP_TARGET_SUDO_PASSWORD` сохранены в хранилище секретов ОС (плагин `keychain`). См. [Bootstrap Secrets](../docs/bootstrap-secrets.md).
 - Entry command из `D:/projects/bootstrap`: `openstrap run --local --host-port 2251`.
-- `bootstrap-target` — disposable full clone `arch-base/base`; `ansible-control` — Ubuntu 24.04 Docker host.
+- `bootstrap-target` — disposable full clone `arch-base/base-2026-11`; `ansible-control` — Ubuntu 24.04 Docker host.
 - Native cloud-init использует `package_update`, `packages` и `runcmd`: устанавливает Docker, инициализирует single-node Swarm и создаёт service готового image на первом старте.
 - После cloud-init OpenStrap проверяет Swarm replicas `1/1`, rotates native secrets и выполняет один Docker exec workstation.
 - GHCR package опубликован с public visibility, чтобы Docker host загружал образ без registry credentials.
@@ -15,7 +15,7 @@
 
 ## Роли — порядок и зависимости
 
-Полный scope и порядок задаёт `ansible/playbooks/workstation.yml`; актуальное описание — [[Ansible-Overview]]. Playbook сам устанавливает Python через native `raw`, если его нет, затем собирает facts и выполняет исходные 31 роль. Runtime dependencies устанавливаются declaratively до роли/сервиса, которым они нужны. Существующие `prepare_system.yml` и `mirrors-update.yml` остаются отдельными playbooks вне обычного запуска.
+Полный scope и порядок задаёт `ansible/playbooks/workstation.yml`; актуальное описание — [[Ansible-Overview]]. Playbook сам устанавливает Python через native `raw`, если его нет, затем собирает facts и выполняет роли рабочей станции. Runtime dependencies устанавливаются declaratively до роли/сервиса, которым они нужны. Обычный запуск — `site.yml`: `prepare_system.yml`, перезагрузка при необходимости, `workstation.yml` и `vmwgfx.yml`; `mirrors-update.yml` остаётся отдельным playbook.
 
 ## Пакеты
 
@@ -37,13 +37,13 @@
 
 ## Доставка образа на controller
 
-GitHub Actions использует Buildx и публикует `ghcr.io/textyre/bootstrap/control-plane` (`latest`, `sha-<commit>`). Образ содержит public Ansible source; private key, пароль и host runtime config исключены. Runtime secrets предоставляются native Swarm, вне image build.
+GitHub Actions использует Buildx и публикует `ghcr.io/textyre/bootstrap/control-plane` (`sha-<commit>` и `branch-<branch>` для каждой ветки, `latest` для `master`). Образ содержит public Ansible source; private key, пароль и host runtime config исключены. Runtime secrets предоставляются native Swarm, вне image build.
 
 ## Инфраструктура
 
 - Корневой `Dockerfile` на Ubuntu 26.04 устанавливает Python, системный Ansible, ansible-lint и SSH tools через APT; ARA и Galaxy collections устанавливаются при сборке.
-- First-boot cloud-init инициализирует Swarm и создаёт service; финальный runtime step выполняет один workstation playbook.
-- Повторный OpenStrap run rotates secrets/task, но не выбирает новый image. Existing VM не принимает changed cloud-init автоматически.
+- First-boot cloud-init инициализирует Swarm и создаёт service; финальный runtime step выполняет `site.yml`.
+- Повторный OpenStrap run rotates secrets/task, а новый image по тегу скачивает сам. Existing VM не принимает changed cloud-init автоматически.
 - Native Docker commands используются напрямую; корневые Task/Compose wrappers удалены. Target roles сохраняют Compose dependencies.
 - Inventory: статический `ansible/inventory/openstrap.yml`, `ansible_connection: ssh`, runtime env lookups для target.
 - Ansible читает `/run/secrets/ssh-key` через `--private-key` и `/run/secrets/sudo-password` через `--become-password-file`.

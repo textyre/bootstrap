@@ -1,0 +1,9 @@
+---
+- name: Read the account of {{ nvm_user }}
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ nvm_user }}"
+
+- name: Set the nvm directory of {{ nvm_user }}
+  ansible.builtin.set_fact:
+    _nvm_dir: "{{ ansible_facts['getent_passwd'][nvm_user][_nvm_passwd_home] }}/.nvm"
