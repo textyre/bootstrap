@@ -15,7 +15,7 @@
 
 ## Роли — порядок и зависимости
 
-Полный scope и порядок задаёт `ansible/playbooks/workstation.yml`; актуальное описание — [[Ansible-Overview]]. Playbook сам устанавливает Python через native `raw`, если его нет, затем собирает facts и выполняет исходные 31 роль. Runtime dependencies устанавливаются declaratively до роли/сервиса, которым они нужны. Существующие `prepare_system.yml` и `mirrors-update.yml` остаются отдельными playbooks вне обычного запуска.
+Полный scope и порядок задаёт `ansible/playbooks/workstation.yml`; актуальное описание — [[Ansible-Overview]]. Playbook сам устанавливает Python через native `raw`, если его нет, затем собирает facts и выполняет роли рабочей станции. Runtime dependencies устанавливаются declaratively до роли/сервиса, которым они нужны. Существующие `prepare_system.yml` и `mirrors-update.yml` остаются отдельными playbooks вне обычного запуска.
 
 ## Пакеты
 

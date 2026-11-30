@@ -24,7 +24,7 @@ Blueprint создаёт headless target и Ubuntu 24.04 controller. Shared netw
 
 Readiness проверяет native `docker service ls` replicas `1/1`. Два stdin шага rotate native password/key secrets; последний выполняет `site.yml`. `flock` защищает rotation и весь Ansible exec. Different-target/credential-changing shared-controller deployments сериализуются целиком.
 
-В самом `workstation.yml` есть минимальная подготовка Python через native `raw` для bare Arch, затем сбор facts и исходные 31 роль. Остальные существующие playbooks, включая `prepare_system.yml` и `mirrors-update.yml`, находятся вне обычной цепочки.
+В самом `workstation.yml` есть минимальная подготовка Python через native `raw` для bare Arch, затем сбор facts и роли рабочей станции. Остальные существующие playbooks, включая `prepare_system.yml` и `mirrors-update.yml`, находятся вне обычной цепочки.
 
 VM lifecycle использует OpenStrap provider. Existing VM не принимает changed cloud-init и не преобразует standalone container в Swarm. Secret rotation заменяет task, но не выбирает новый image. Windows edits доставляются новой публикацией и явным image/controller update. Commit/push/publication требуют user authorization; уже выданное разрешение действует в согласованной задаче.
 

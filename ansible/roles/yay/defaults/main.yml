@@ -38,7 +38,7 @@ yay_packages_official: []
 # Removed before yay is reinstalled: a broken yay of the same version would count as installed.
 yay_self_conflicts: [yay]
 yay_self_paths:
-  - usr/bin/yay$
+  - usr/bin/yay
   - usr/share/(bash-completion|fish|zsh|locale|licenses|man|yay)/
 
 # One AUR package built by tasks/build-aur-package.yml. Other roles pass these.
@@ -48,7 +48,7 @@ yay_aur_build_pkgbuild_edits: []    # [{name, regexp, replace}]; each must chang
 yay_aur_build_wrapper: []           # command that runs makepkg, e.g. nvm-exec
 yay_aur_build_makepkg_args: []
 yay_aur_build_environment: {}
-yay_aur_build_paths: []             # regular expressions: the only files the package may hold
+yay_aur_build_paths: []             # regular expressions of the only files it may hold; ending with /, of a directory
 yay_aur_build_contents: {}          # {path: sha256}: files root runs or reads, whose content is known
 yay_aur_build_conflicts: []         # removed once the package is built, before it is installed
 yay_aur_build_pacman_args: ""

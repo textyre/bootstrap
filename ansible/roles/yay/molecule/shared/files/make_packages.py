@@ -11,7 +11,7 @@ CAP_SETUID = b"\x01\x00\x00\x02\x80\x00\x00\x00" + b"\x00" * 12
 FILE = "usr/share/yay-test/file"
 
 
-def make(name, extra=(), content=b"content\n", mode=0o644, pax=None, uid=0, info="yay-test"):
+def make(name, extra=(), content=b"content\n", mode=0o644, pax=None, uid=0, info="yay-test", info_link=""):
     with tarfile.open(os.path.join(out, name + ".pkg.tar"), "w", format=tarfile.PAX_FORMAT) as tar:
         def add(path, data=b"", m=0o644, kind=tarfile.REGTYPE, link="", headers=None, owner=0):
             entry = tarfile.TarInfo(path)
@@ -19,7 +19,10 @@ def make(name, extra=(), content=b"content\n", mode=0o644, pax=None, uid=0, info
             entry.linkname, entry.uid = link, owner
             entry.pax_headers = headers or {}
             tar.addfile(entry, io.BytesIO(data))
-        add(".PKGINFO", INFO.format(info).encode())
+        if info_link:
+            add(".PKGINFO", kind=tarfile.SYMTYPE, link=info_link, m=0o777)
+        else:
+            add(".PKGINFO", INFO.format(info).encode())
         add(FILE, content, mode, headers=pax, owner=uid)
         for arguments in extra:
             add(**arguments)
@@ -43,3 +46,6 @@ make("owner", uid=1234)
 make("capability", pax={"SCHILY.xattr.security.capability": CAP_SETUID.decode("utf-8", "surrogateescape")})
 make("content", content=b"other\n")
 make("name", info="other")
+make("metadata-link", info_link="/etc/shadow")
+make("newline", extra=[dict(path=FILE + "\n", data=b"x\n")])
+make("suffix", extra=[dict(path="usr/bin/yay-test-more", data=b"x\n")])

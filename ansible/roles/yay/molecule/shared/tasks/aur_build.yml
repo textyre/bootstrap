@@ -44,6 +44,9 @@
     - {name: capability, reason: "attributes: "}
     - {name: content, reason: "content: usr/share/yay-test/file"}
     - {name: name, reason: "name: not yay-test"}
+    - {name: metadata-link, reason: "metadata: .PKGINFO"}
+    - {name: newline, reason: "characters: "}
+    - {name: suffix, reason: "outside: usr/bin/yay-test-more"}
     - {name: clean-directory}
     - {name: clean}
   loop_control:

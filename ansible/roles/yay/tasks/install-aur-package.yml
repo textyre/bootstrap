@@ -48,11 +48,6 @@
     checksum_algorithm: sha256
   register: _yay_aur_build_entries
 
-- name: Read the package's metadata
-  ansible.builtin.slurp:
-    src: "{{ _yay_aur_build_unpacked }}/.PKGINFO"
-  register: _yay_aur_build_info
-
 - name: Assert that the package holds only what it may
   ansible.builtin.assert:
     that:
@@ -61,14 +56,26 @@
     fail_msg: "The built {{ yay_aur_build_name }} is not installed. {{ _yay_problems | join('; ') }}"
     quiet: true
   vars:
-    _yay_name_line: "pkgname = {{ yay_aur_build_name }}"
     _yay_problems: >-
       {{ _yay_aur_build_entries.files
            | aur_package_problems(_yay_aur_build_unpacked, yay_aur_build_paths, yay_aur_build_contents)
          + ([] if _yay_aur_build_attributes.stdout | trim | length == 0
-            else ['attributes: ' ~ _yay_aur_build_attributes.stdout])
-         + ([] if _yay_name_line in (_yay_aur_build_info.content | b64decode).splitlines()
-            else ['name: not ' ~ yay_aur_build_name]) }}
+            else ['attributes: ' ~ _yay_aur_build_attributes.stdout]) }}
+
+# Only now that it is known to be a file of the package, not a link to one of root's: what root reads
+# is kept in the task's result.
+- name: Read the package's metadata
+  ansible.builtin.slurp:
+    src: "{{ _yay_aur_build_unpacked }}/.PKGINFO"
+  register: _yay_aur_build_info
+
+- name: Assert that the package is the one that was built
+  ansible.builtin.assert:
+    that: _yay_name_line in (_yay_aur_build_info.content | b64decode).splitlines()
+    fail_msg: "The built {{ yay_aur_build_name }} is not installed. name: not {{ yay_aur_build_name }}"
+    quiet: true
+  vars:
+    _yay_name_line: "pkgname = {{ yay_aur_build_name }}"
 
 # .PKGINFO first, as makepkg orders them.
 - name: Make the package of what was checked

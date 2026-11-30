@@ -115,7 +115,7 @@ build directory is always removed. The caller decides whether a build is needed 
 |---|---|---|
 | `yay_aur_build_name` | required | Package name |
 | `yay_aur_build_url`, `yay_aur_build_ref` | required | The PKGBUILD's repository and commit |
-| `yay_aur_build_paths` | required | Regular expressions: the only files the package may hold |
+| `yay_aur_build_paths` | required | Regular expressions of the only files the package may hold: of the whole path, or, ending with `/`, of their directory |
 | `yay_aur_build_contents` | `{}` | `{path: sha256}` of files root runs or reads |
 | `yay_aur_build_user_for` | `yay_aur_build_user` | Who builds it |
 | `yay_aur_build_pkgbuild_edits` | `[]` | `{name, regexp, replace}`; each must change the PKGBUILD |
@@ -126,7 +126,8 @@ build directory is always removed. The caller decides whether a build is needed 
 
 Root unpacks the package into a directory only it can enter, checks what was unpacked and installs a
 package made of exactly that (`tasks/install-aur-package.yml`, `filter_plugins/aur_package.py`). It
-refuses a file outside `yay_aur_build_paths` (an install script is one), a directory that is neither
+refuses a file outside `yay_aur_build_paths` (an install script is one), metadata that is no plain
+file, control characters in a name, a directory that is neither
 inside them nor a parent of such a file, anything but files, directories and links, a hard link,
 setuid or setgid, write access for the group or others, another owner than root, extended attributes
 (file capabilities, ACLs), another package name, and content other than `yay_aur_build_contents`.
