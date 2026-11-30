@@ -18,7 +18,7 @@
   ansible.builtin.assert:
     that: _greeter_node.rc == 0
     fail_msg: >-
-      The ctOS greeter helper runs on `/usr/bin/env node`, and there is no node for root. The nvm role
-      installs one (nvm_root_node: true).
+      The ctOS greeter helper runs on `/usr/bin/env node`, and root has no node that runs
+      ({{ _greeter_node.stderr | default('') | trim }}). The nvm role installs one (nvm_root_node: true).
     quiet: true
   when: not ansible_check_mode
