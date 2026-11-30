@@ -15,6 +15,10 @@ yay_manage_aur_packages: true
 # Ref: https://github.com/kewlfft/ansible-aur#create-the-aur_builder-user
 yay_builder_user: "aur_builder"
 
+# Builds AUR packages for build-aur-package.yml: no sudo, so code a build downloads cannot reach
+# root through pacman. root installs what it built.
+yay_aur_build_user: "aur_build"
+
 # Имя файла в /etc/sudoers.d/ для NOPASSWD pacman
 yay_builder_sudoers_file: "yay-aur-builder"
 

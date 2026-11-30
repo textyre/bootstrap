@@ -22,11 +22,18 @@ stops before any change when root has no node.
 
 The role builds nody-greeter from the AUR itself. nody-greeter is no longer
 developed and is Electron 27, which builds only with Node 20 or older (`nodejs<21`),
-and no pacman package provides that Node any more. The build user (`aur_builder`)
+and no pacman package provides that Node any more. The build user (`aur_build`)
 gets Node `greeter_nody_build_node` (20) from nvm, `makepkg --nodeps` builds the
 package with it, pacman installs the result, and that Node is removed again
 (`greeter_nody_keep_build_node: false`). The installed greeter runs on Electron's
 own Node. A package already at `greeter_nody_package_version` is not rebuilt.
+
+Known risks: Electron 27 (Chromium 118) has had no support since 2024-04-16
+(https://releases.electronjs.org/schedule.json), and the login screen runs it; it
+loads only the local theme. Node 20 has had no support since 2026-04-30
+(https://github.com/nodejs/Release/blob/main/schedule.json); the build runs its
+npm dependencies' scripts as `aur_build`, which has no sudo. Both stay until
+nody-greeter is replaced by a supported greeter.
 
 ## Execution flow
 
@@ -55,7 +62,7 @@ The role has no handlers or init-system branches.
 | `greeter_nody_enabled` | `true` | Build nody-greeter (Arch). |
 | `greeter_nody_package_version` | `1.6.2-2` | Version of the AUR package. |
 | `greeter_nody_aur_url`, `greeter_nody_aur_ref` | AUR, pinned | The PKGBUILD. |
-| `greeter_nody_build_user` | `yay_builder_user` (`aur_builder`) | Who builds it. |
+| `greeter_nody_build_user` | `yay_aur_build_user` (`aur_build`, no sudo) | Who builds it. |
 | `greeter_nody_build_node` | `20` | Node it is built with. |
 | `greeter_nody_keep_build_node` | `false` | Keep that Node after the build. |
 

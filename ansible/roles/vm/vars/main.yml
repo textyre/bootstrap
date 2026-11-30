@@ -37,6 +37,9 @@ vm_vbox_guest_service_name: vboxadd-service
 vm_vbox_vmwgfx_patches:
   - 0001-drm-vmwgfx-validate-GB-only-cursor-command-limits.patch
 vm_vbox_vmwgfx_stable_repo: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
+# Keys a stable tag must be signed with (files/vmwgfx/keys/, from kernel.org's pgpkeys.git):
+# Greg Kroah-Hartman's stable release signing key, which signs v7.3.6 and v6.18.65.
+vm_vbox_vmwgfx_tag_keys: [647F28654894E3BD457199BE38DBBDC86092693E.asc]
 vm_vbox_vmwgfx_build_root: /var/tmp
 vm_vbox_vmwgfx_source_dir: drivers/gpu/drm/vmwgfx
 vm_vbox_vmwgfx_module: vmwgfx.ko

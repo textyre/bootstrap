@@ -106,7 +106,8 @@ AUR package.
 
 ## Building one AUR package
 
-`tasks_from: build-aur-package.yml` clones, builds and installs one AUR package for another role and
+`tasks_from: build-aur-package.yml` clones and builds as `yay_aur_build_user` (`aur_build`, no sudo),
+installs as root and installs one AUR package for another role and
 always removes the build directory. The caller decides whether a build is needed and passes
 `yay_aur_build_name`, `yay_aur_build_url` and, where needed, `yay_aur_build_ref`,
 `yay_aur_build_pkgbuild_edits`, `yay_aur_build_wrapper`, `yay_aur_build_makepkg_args`,

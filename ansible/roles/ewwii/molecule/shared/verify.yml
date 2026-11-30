@@ -4,8 +4,9 @@
   become: true
   gather_facts: true
   tasks:
-    - name: Run ewwii
+    - name: Run ewwii as a user
       ansible.builtin.command: ewwii --version
+      become: false
       changed_when: false
       when: ansible_facts['os_family'] == 'Archlinux'
 

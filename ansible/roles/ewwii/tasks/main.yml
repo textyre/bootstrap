@@ -23,7 +23,7 @@
   vars:
     common_rpt_fact: "_ewwii_phases"
     common_rpt_phase: "Build ewwii"
-    common_rpt_detail: "{{ ewwii_branch if ewwii_enabled | bool else 'disabled' }}"
+    common_rpt_detail: "{{ ewwii_ref[:12] if ewwii_enabled | bool else 'disabled' }}"
   tags: [ewwii, report]
 
 - name: Render the ewwii execution report

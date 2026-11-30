@@ -1,7 +1,7 @@
 ---
 # nvm and one Node for one user. Other roles include it:
 #   include_role: { name: nvm, tasks_from: user_node.yml }
-#   vars: { nvm_user: aur_builder, _nvm_node: "20", nvm_default_node: false }
+#   vars: { nvm_user: aur_build, _nvm_node: "20", nvm_default_node: false }
 
 - name: Read the home of {{ nvm_user }}
   ansible.builtin.include_tasks: user_home.yml
@@ -11,7 +11,6 @@
     repo: "{{ nvm_repository }}"
     dest: "{{ _nvm_dir }}"
     version: "{{ nvm_version }}"
-    depth: 1
   become: true
   become_user: "{{ nvm_user }}"
 
@@ -43,8 +42,9 @@
   ansible.builtin.copy:
     dest: "{{ _nvm_dir }}/alias/default"
     content: "{{ _nvm_node }}\n"
-    owner: "{{ nvm_user }}"
     mode: "0644"
+  become: true
+  become_user: "{{ nvm_user }}"
   when:
     - nvm_default_node | bool
     - not ansible_check_mode

@@ -2,6 +2,6 @@
 # ewwii, the status bar's widget system, built from the head of its branch (Arch; README.md).
 ewwii_enabled: true
 ewwii_repository: "https://github.com/Ewwii-sh/ewwii.git"
-ewwii_branch: main
+ewwii_ref: 84eb7a18f3021e522232ca476ebabffdd2d6fda9   # a reviewed commit of main; a branch moves
 ewwii_aur_url: "https://aur.archlinux.org/ewwii-git.git"
 ewwii_aur_ref: "3a21c490139e25df25117458204f0fc25297360c"   # the AUR commit of the PKGBUILD used

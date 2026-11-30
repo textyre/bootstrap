@@ -13,7 +13,7 @@
     argv: ["{{ nvm_root_node_link }}", --version]
   register: _nvm_verify_root
   changed_when: false
-  failed_when: _nvm_verify_root.rc != 0 or _nvm_verify_root.stdout != _nvm_node
+  failed_when: _nvm_verify_root.rc != 0 or _nvm_verify_root.stdout != nvm_root_node_version
   when: nvm_root_node | bool
 
 - name: Read who owns root's Node

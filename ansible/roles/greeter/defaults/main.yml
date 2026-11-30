@@ -15,6 +15,6 @@ greeter_nody_enabled: true
 greeter_nody_package_version: "1.6.2-2"          # pkgver-pkgrel of the AUR package
 greeter_nody_aur_url: "https://aur.archlinux.org/nody-greeter.git"
 greeter_nody_aur_ref: "fee5c14bf8dbf575b85d3d2c7a22ea39dbb147cb"   # the AUR commit of 1.6.2-2
-greeter_nody_build_user: "{{ yay_builder_user | default('aur_builder') }}"
+greeter_nody_build_user: "{{ yay_aur_build_user | default('aur_build') }}"
 greeter_nody_build_node: "20"
 greeter_nody_keep_build_node: false

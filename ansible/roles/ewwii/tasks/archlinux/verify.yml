@@ -1,18 +1,8 @@
 ---
-- name: Run ewwii
-  ansible.builtin.command:
-    argv: [ewwii, --version]
-  register: _ewwii_verify_version
-  changed_when: false
-  failed_when: _ewwii_verify_version.rc != 0
-
-- name: Read the installed package
-  ansible.builtin.package_facts:
-    manager: pacman
-
-- name: Assert that the package is of the commit that was read
+# The package, not the program: running freshly built code as root is what a verify must not do.
+- name: Assert that the package is of {{ ewwii_ref }}
   ansible.builtin.assert:
-    that: _ewwii_head.startswith(_ewwii_verify_commit)
+    that: ewwii_ref.startswith(_ewwii_verify_commit)
     quiet: true
   vars:
     _ewwii_verify_commit: >-

@@ -39,7 +39,7 @@
 
         - name: Find Nodes left to the build user
           ansible.builtin.find:
-            paths: /home/aur_builder/.nvm/versions/node
+            paths: /home/aur_build/.nvm/versions/node
             file_type: directory
           register: _greeter_verify_nodes
 

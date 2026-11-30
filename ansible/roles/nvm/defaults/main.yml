@@ -2,7 +2,7 @@
 # nvm and the newest stable Node for the target user.
 nvm_user: "{{ target_user }}"
 nvm_repository: https://github.com/nvm-sh/nvm.git
-nvm_version: "v0.41.0"            # a tag of nvm_repository
+nvm_version: "4e8758a801eea9479b32a904f31093e410ddaba4"   # the commit of tag v0.41.0: a tag can move
 nvm_packages: [git, curl]
 nvm_node_version: latest          # latest: the newest stable release; or an exact version, e.g. v26.13.1
 nvm_node_dist_url: "https://nodejs.org/dist"
@@ -12,6 +12,12 @@ nvm_global_packages: [pnpm]       # npm packages installed into that Node
 # The same Node version, owned by root, for programs that run outside the user's shell and ask for
 # `/usr/bin/env node` (the ctOS greeter helper, which LightDM runs as root).
 nvm_root_node: true
+# Its version and sha256 are pinned: SHASUMS256.txt of that release, its signature checked against
+# the Node.js release keys (https://github.com/nodejs/node#verifying-binaries) when it was pinned.
+nvm_root_node_version: v26.13.1
+nvm_root_node_sha256:
+  x64: 518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778
+  arm64: 80a330b35415382878df18d41afbd106ea89bfb3be0087d6608e289a14c5cc7d
 nvm_root_node_dir: /opt/node
 nvm_root_node_link: /usr/local/bin/node
 # System files that load nvm: for login shells, and for interactive shells and SSH commands.

@@ -1,5 +1,5 @@
 ---
-# One AUR package: clone, build as yay_builder_user, install. Other roles include it:
+# One AUR package: clone and build as yay_aur_build_user, which has no sudo; root installs it. Other roles include it:
 #   include_role: { name: yay, tasks_from: build-aur-package.yml }
 # The caller decides whether a build is needed and passes yay_aur_build_*.
 
@@ -12,7 +12,7 @@
         path: "{{ yay_aur_build_root }}"
         prefix: yay_build_
       become: true
-      become_user: "{{ yay_builder_user }}"
+      become_user: "{{ yay_aur_build_user }}"
       register: _yay_aur_build_dir
 
     - name: Clone {{ yay_aur_build_name }} from the AUR
@@ -21,7 +21,7 @@
         dest: "{{ _yay_aur_build_dir.path }}/{{ yay_aur_build_name }}"
         version: "{{ yay_aur_build_ref }}"
       become: true
-      become_user: "{{ yay_builder_user }}"
+      become_user: "{{ yay_aur_build_user }}"
 
     - name: Adapt the PKGBUILD of {{ yay_aur_build_name }}
       ansible.builtin.replace:
@@ -40,7 +40,7 @@
         chdir: "{{ _yay_aur_build_dir.path }}/{{ yay_aur_build_name }}"
       environment: "{{ {'PATH': _yay_command_path ~ ':' ~ yay_build_path} | combine(yay_aur_build_environment) }}"
       become: true
-      become_user: "{{ yay_builder_user }}"
+      become_user: "{{ yay_aur_build_user }}"
       vars:
         _yay_command_path: "{{ ansible_facts.get('env', {}).get('PATH', '/usr/local/sbin:/usr/local/bin:/usr/bin') }}"
       register: _yay_aur_build_result
@@ -74,6 +74,11 @@
         name: "{{ _yay_aur_build_package.files[0].path }}"
         state: present
         extra_args: "{{ yay_aur_build_pacman_args }}"
+
+    - name: Refresh the package facts
+      ansible.builtin.package_facts:
+        manager: pacman
+      when: ansible_facts['packages'] is defined
 
   always:
     - name: Remove the build directory of {{ yay_aur_build_name }}

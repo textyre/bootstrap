@@ -41,7 +41,7 @@
     - not ansible_check_mode
   tags: [nvm]
 
-- name: Install the same Node for programs outside the user's shell
+- name: Install root's Node for programs outside the user's shell
   ansible.builtin.include_tasks: root_node.yml
   when: nvm_root_node | bool
   tags: [nvm]
