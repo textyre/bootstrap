@@ -1,0 +1,9 @@
+---
+# OpenStrap Bar, the i3 status bar (https://github.com/textyre/openstrap-bar), from its release.
+openstrap_bar_enabled: true
+openstrap_bar_version: "0.1.1"
+openstrap_bar_artifact_url: "https://github.com/textyre/openstrap-bar/releases/download/v{{ openstrap_bar_version }}/openstrap-bar.tar"
+openstrap_bar_artifact_checksum: "sha256:a8ab0ed03220c86b9abc3b2172005952d8f7cc511ee2b12090cf7297c841916b"
+openstrap_bar_artifact_marker: /usr/lib/openstrap-bar/artifact    # the checksum of the deployed artifact
+
+openstrap_bar_download_root: /var/tmp

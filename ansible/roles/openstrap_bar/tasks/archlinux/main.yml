@@ -1,0 +1,12 @@
+---
+# The release is built on Arch Linux and links Arch's WebKitGTK 4.1 and GTK 3 (the packages role's).
+
+- name: Load the Arch variables
+  ansible.builtin.include_vars: archlinux.yml
+
+- name: Deploy OpenStrap Bar
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/archlinux/deploy.yml"
+
+- name: Verify OpenStrap Bar
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/archlinux/verify.yml"
+  when: not ansible_check_mode

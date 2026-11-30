@@ -35,8 +35,8 @@
     - role: nvm
       tags: [nvm, development]
 
-    - role: ewwii
-      tags: [ewwii, desktop]
+    - role: openstrap_bar
+      tags: [openstrap_bar, desktop]
 
     # --- Phase 1: System foundation ---
     - role: timezone

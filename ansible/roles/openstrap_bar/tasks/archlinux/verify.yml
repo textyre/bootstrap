@@ -1,0 +1,43 @@
+---
+- name: Find the deployed files
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: ["{{ openstrap_bar_program }}", "{{ openstrap_bar_artifact_marker }}"]
+  register: _openstrap_bar_verify_files
+
+- name: Assert that OpenStrap Bar is deployed and only root can change it
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.pw_name == 'root'
+      - not item.stat.wgrp
+      - not item.stat.woth
+    fail_msg: "{{ item.item }} is missing, or others than root can change it."
+    quiet: true
+  loop: "{{ _openstrap_bar_verify_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the recorded artifact
+  ansible.builtin.slurp:
+    src: "{{ openstrap_bar_artifact_marker }}"
+  register: _openstrap_bar_verify_marker
+
+- name: Assert that the recorded artifact is the configured one
+  ansible.builtin.assert:
+    that: _openstrap_bar_verify_marker.content | b64decode | trim == openstrap_bar_artifact_checksum
+    quiet: true
+
+- name: Read the libraries the program is linked with
+  ansible.builtin.command:
+    argv: [ldd, "{{ openstrap_bar_program }}"]
+  register: _openstrap_bar_verify_libraries
+  changed_when: false
+
+- name: Assert that every library is installed
+  ansible.builtin.assert:
+    that: "'not found' not in _openstrap_bar_verify_libraries.stdout"
+    fail_msg: >-
+      Libraries of {{ openstrap_bar_program }} are missing (the packages role installs webkit2gtk-4.1):
+      {{ _openstrap_bar_verify_libraries.stdout_lines | select('search', 'not found') | map('trim') | join('; ') }}
+    quiet: true

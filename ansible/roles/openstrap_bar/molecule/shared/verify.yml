@@ -1,0 +1,45 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../../defaults/main.yml
+  tasks:
+    - name: Read the deployed program
+      ansible.builtin.stat:
+        path: /usr/bin/openstrap-bar
+      register: _openstrap_bar_verify_program
+
+    - name: Assert that only Arch has the program
+      ansible.builtin.assert:
+        that: _openstrap_bar_verify_program.stat.exists == (ansible_facts['os_family'] == 'Archlinux')
+
+    - name: Check the program on Arch
+      when: ansible_facts['os_family'] == 'Archlinux'
+      block:
+        - name: Download the release artifact
+          ansible.builtin.get_url:
+            url: "{{ openstrap_bar_artifact_url }}"
+            dest: /root/openstrap-bar.tar
+            checksum: "{{ openstrap_bar_artifact_checksum }}"
+            mode: "0600"
+
+        # tar --compare exits 1 on any difference: content, mode, owner.
+        - name: Compare the program with the artifact
+          ansible.builtin.command:
+            argv: [tar, --compare, --file=/root/openstrap-bar.tar, --directory=/, usr/bin/openstrap-bar]
+          register: _openstrap_bar_verify_compare
+          changed_when: false
+          failed_when: "'Contents differ' in _openstrap_bar_verify_compare.stdout or _openstrap_bar_verify_compare.rc > 1"
+
+    - name: Find downloads left behind
+      ansible.builtin.find:
+        paths: /var/tmp
+        patterns: ["openstrap-bar-*"]
+        file_type: any
+      register: _openstrap_bar_verify_left
+
+    - name: Assert that none is left
+      ansible.builtin.assert:
+        that: _openstrap_bar_verify_left.matched == 0

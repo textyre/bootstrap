@@ -2,8 +2,11 @@
 # Git repository with the chezmoi source applied for target_user.
 chezmoi_repo_url: "https://github.com/textyre/dotfiles.git"
 
-# Optional branch or tag passed to chezmoi init; empty uses the remote default.
-chezmoi_repo_ref: ""
+# Branch or tag of the repository; every run brings the clone to it.
+chezmoi_repo_ref: "master"
+
+# chezmoi's default source directory, in target_user's home.
+chezmoi_source_dir: .local/share/chezmoi
 
 # Theme selected while generating target_user's chezmoi configuration.
 # Allowed by the dotfiles repository .chezmoi.toml.tmpl: dracula, monochrome.

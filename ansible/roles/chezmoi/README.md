@@ -26,7 +26,8 @@ rendering or deployment fails.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `chezmoi_repo_url` | `https://github.com/textyre/dotfiles.git` | Git repository with the chezmoi source. |
-| `chezmoi_repo_ref` | `""` | Optional branch or tag passed to `chezmoi init`; empty uses the remote default branch. |
+| `chezmoi_repo_ref` | `master` | Branch or tag of the repository; every run brings the clone to it. |
+| `chezmoi_source_dir` | `.local/share/chezmoi` | chezmoi's default source directory, in the user's home. |
 | `chezmoi_theme_name` | `dracula` | Theme written to chezmoi data. Allowed by the current source template: `dracula`, `monochrome`. |
 
 ### Project variables
@@ -35,7 +36,7 @@ rendering or deployment fails.
 |----------|---------|
 | `target_user` | Existing workstation user that receives the dotfiles. |
 
-The role has no user, source-path, install-method, version, or enable/disable
+The role has no user, install-method, version, or enable/disable
 aliases.
 
 ## Example
@@ -66,7 +67,8 @@ than rewriting the generated file on every role run.
 
 On the first run, `chezmoi init <repo-url>` clones the source into the user's
 default chezmoi source directory and generates
-`~/.config/chezmoi/chezmoi.toml`. Every run then sets the requested theme and
+`~/.config/chezmoi/chezmoi.toml`. Every run then brings the clone to
+`chezmoi_repo_ref` (it stops when the clone has local changes), sets the requested theme and
 runs `chezmoi apply --verbose --parent-dirs`. The apply task reports `changed`
 only when chezmoi reports applied file changes.
 

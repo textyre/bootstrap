@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: openstrap_bar
+  author: textyre
+  description: OpenStrap Bar, the i3 status bar, from its release.
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: ArchLinux
+      versions: [all]
+  galaxy_tags: [desktop, statusbar, openstrap]
+dependencies: []
