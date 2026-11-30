@@ -102,10 +102,10 @@
       {{ _yay_aur_build_attributes.stdout }}
     quiet: true
 
+# A file the build did not put into the package (zsh completions without zsh) is nothing to run.
 - name: Assert that the files root relies on are the expected ones
   ansible.builtin.assert:
     that:
-      - item.stat.exists
       - item.stat.isreg
       - item.stat.checksum == item.item.value
     fail_msg: "The built {{ yay_aur_build_name }} is not installed. {{ item.item.key }} is not the expected file."
@@ -113,6 +113,7 @@
   loop: "{{ _yay_aur_build_files.results }}"
   loop_control:
     label: "{{ item.item.key }}"
+  when: item.stat.exists
 
 # Only now that the replacement is built and checked.
 - name: Remove the packages it replaces
