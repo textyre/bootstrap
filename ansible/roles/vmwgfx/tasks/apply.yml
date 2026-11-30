@@ -5,7 +5,7 @@
 # In check mode nothing is fetched or built, so there is nothing to install either.
 - name: Build and install the module
   when:
-    - _vmwgfx_recorded != _vmwgfx_stamp
+    - _vmwgfx_recorded != _vmwgfx_stamp or _vmwgfx_unfinished.stat.exists
     - not ansible_check_mode
   block:
     - name: Check that the build tools are there

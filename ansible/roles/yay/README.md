@@ -113,8 +113,17 @@ always removes the build directory. The caller decides whether a build is needed
 `yay_aur_build_pkgbuild_edits`, `yay_aur_build_wrapper`, `yay_aur_build_makepkg_args`,
 `yay_aur_build_environment`, `yay_aur_build_conflicts` and `yay_aur_build_pacman_args`.
 
-Before root installs the package it checks a copy the build user cannot change: no install script, no
-file outside `yay_aur_build_paths`, nothing setuid, setgid or not root's, and the expected name.
+The entry creates the build user itself, builds in a home of its own and, before root installs the
+package, checks a copy the build user cannot change: no `..` in a path, no file outside
+`yay_aur_build_paths`, no install script, nothing setuid, setgid or not root's, no extended attributes
+(file capabilities are one), the expected name, and the content (sha256) of the files of
+`yay_aur_build_contents`.
 
-What stays open: the files it may install are still built from code downloaded by the build (npm and
-cargo dependencies). Whoever runs such a program runs that code; root does not run it here.
+What stays open:
+
+- The other files are built from code the build downloads (npm and cargo dependencies). Whoever runs
+  such a program runs that code: `lightdm` runs nody-greeter, the user runs ewwii. A root that runs
+  one of them, or sources a file of theirs, runs it too.
+- A process a build leaves running as `yay_aur_build_user` can reach the next build of that user.
+- `yay` is built by `yay_builder_user`, who also runs it and may run pacman as root. Its AUR commit is
+  pinned, which pins its source archive, whose `go.sum` pins its dependencies.

@@ -38,7 +38,7 @@ OpenSSH `StrictHostKeyChecking=accept-new` сохраняет первый host 
 
 Порядок читается непосредственно из `playbooks/workstation.yml`:
 
-`reflector` → `package_manager` → `packages` → `timezone` → `locale` → `hostname` → `hostctl` → `vconsole` → `ntp` → `ntp_audit` → `pam_hardening` → `vm` → `gpu_drivers` → `sysctl` → `power_management` → `user` → `ssh_keys` → `teleport` → `ssh` → `fail2ban` → `git` → `shell` → `docker` → `firewall` → `caddy` → `vaultwarden` → `xorg` → `greeter` → `lightdm` → `zen_browser` → `chezmoi`.
+`reflector` → `package_manager` → `packages` → `nvm` → `ewwii` → `timezone` → `locale` → `hostname` → `hostctl` → `vconsole` → `ntp` → `ntp_audit` → `pam_hardening` → `vm` → `gpu_drivers` → `sysctl` → `power_management` → `user` → `ssh_keys` → `teleport` → `ssh` → `fail2ban` → `git` → `shell` → `docker` → `firewall` → `caddy` → `vaultwarden` → `xorg` → `greeter` → `lightdm` → `zen_browser` → `chezmoi`.
 
 `site.yml` выполняет `prepare_system.yml`, роль `reboot_boundary`, `workstation.yml` и `vmwgfx.yml`; `mirrors-update.yml` остаётся отдельным playbook.
 

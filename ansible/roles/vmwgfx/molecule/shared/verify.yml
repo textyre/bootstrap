@@ -57,6 +57,17 @@
           ansible.builtin.assert:
             that: _vmwgfx_refresh is changed
 
+        # The record alone must not hide an unfinished refresh (patches changed, refresh failed, changed back).
+        - name: Leave an unfinished refresh beside a matching record
+          ansible.builtin.copy:
+            dest: "/usr/lib/modules/{{ _vmwgfx_test_kernel }}/updates/vmwgfx.refresh-pending"
+            content: "unfinished\n"
+            mode: "0644"
+
+        - name: Run the role once more
+          ansible.builtin.include_role:
+            name: vmwgfx
+
         - name: Find the records
           ansible.builtin.find:
             paths: /usr/lib/modules

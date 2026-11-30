@@ -5,7 +5,7 @@
     - name: Set up the AUR build user
       ansible.builtin.include_role:
         name: yay
-        tasks_from: setup-aur-builder.yml
+        tasks_from: aur-build-user.yml
         public: true
 
     - name: Install the libraries nody-greeter is built against
@@ -38,8 +38,10 @@
         yay_aur_build_wrapper: ["{{ _nvm_dir }}/nvm-exec"]
         yay_aur_build_environment:
           NODE_VERSION: "{{ greeter_nody_build_node }}"
+          NVM_DIR: "{{ _nvm_dir }}"
         yay_aur_build_makepkg_args: [--nodeps]
         yay_aur_build_paths: "{{ greeter_nody_package_paths }}"
+        yay_aur_build_contents: "{{ greeter_nody_package_contents }}"
         yay_aur_build_pacman_args: "--overwrite {{ greeter_nody_config }}"
 
     - name: Have the artifact put its own configuration back

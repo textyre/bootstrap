@@ -7,13 +7,16 @@
 - name: Build and install {{ yay_aur_build_name }}
   when: not ansible_check_mode
   block:
+    - name: Prepare the build user
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/aur-build-user.yml"
+
     - name: Create the build directory
       ansible.builtin.tempfile:
         state: directory
         path: "{{ yay_aur_build_root }}"
         prefix: yay_build_
       become: true
-      become_user: "{{ yay_aur_build_user }}"
+      become_user: "{{ yay_aur_build_user_for }}"
       register: _yay_aur_build_dir
 
     - name: Clone {{ yay_aur_build_name }} from the AUR
@@ -22,7 +25,7 @@
         dest: "{{ _yay_aur_build_dir.path }}/{{ yay_aur_build_name }}"
         version: "{{ yay_aur_build_ref }}"
       become: true
-      become_user: "{{ yay_aur_build_user }}"
+      become_user: "{{ yay_aur_build_user_for }}"
 
     - name: Adapt the PKGBUILD of {{ yay_aur_build_name }}
       ansible.builtin.replace:
@@ -30,7 +33,7 @@
         regexp: "{{ item.regexp }}"
         replace: "{{ item.replace }}"
       become: true
-      become_user: "{{ yay_aur_build_user }}"
+      become_user: "{{ yay_aur_build_user_for }}"
       loop: "{{ yay_aur_build_pkgbuild_edits }}"
       loop_control:
         label: "{{ item.name }}"
@@ -41,9 +44,12 @@
       ansible.builtin.command:
         argv: "{{ yay_aur_build_wrapper + ['makepkg', '--noconfirm'] + yay_aur_build_makepkg_args }}"
         chdir: "{{ _yay_aur_build_dir.path }}/{{ yay_aur_build_name }}"
-      environment: "{{ {'PATH': _yay_command_path ~ ':' ~ yay_build_path} | combine(yay_aur_build_environment) }}"
+      # A home of its own: what an earlier build left in the user's home must not steer this one.
+      environment: >-
+        {{ {'PATH': _yay_command_path ~ ':' ~ yay_build_path, 'HOME': _yay_aur_build_dir.path}
+           | combine(yay_aur_build_environment) }}
       become: true
-      become_user: "{{ yay_aur_build_user }}"
+      become_user: "{{ yay_aur_build_user_for }}"
       vars:
         _yay_command_path: "{{ ansible_facts.get('env', {}).get('PATH', '/usr/local/sbin:/usr/local/bin:/usr/bin') }}"
       register: _yay_aur_build_result
@@ -68,6 +74,9 @@
     - name: Check and install the built {{ yay_aur_build_name }}
       ansible.builtin.include_tasks: "{{ role_path }}/tasks/install-aur-package.yml"
 
+    # ansible_facts['packages']: system_update and gpu_drivers gather it, ewwii and greeter only when no
+    # role did. The list may be older than what roles installed since; the packages built here are
+    # changed only here, and this keeps the list right for them.
     - name: Refresh the package facts
       ansible.builtin.package_facts:
         manager: pacman

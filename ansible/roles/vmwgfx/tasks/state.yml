@@ -10,6 +10,11 @@
   register: _vmwgfx_record_file
   when: _vmwgfx_record_stat.stat.exists
 
+- name: Look for an unfinished refresh
+  ansible.builtin.stat:
+    path: "{{ _vmwgfx_pending }}"
+  register: _vmwgfx_unfinished
+
 - name: Set the recorded build
   ansible.builtin.set_fact:
     _vmwgfx_recorded: "{{ _vmwgfx_record_file.content | default('') | b64decode | trim }}"

@@ -4,6 +4,7 @@
 
 # URL репозитория yay в AUR
 yay_source_url: "https://aur.archlinux.org/yay.git"
+yay_aur_ref: a856562dc26bb1ea060e167983cd22ca6bcac9ec   # the AUR commit of the PKGBUILD used
 
 # Управление фазами роли.
 # По умолчанию роль сохраняет старое поведение: setup helper + install AUR packages.
@@ -42,12 +43,13 @@ yay_self_paths:
 
 # One AUR package built by tasks/build-aur-package.yml. Other roles pass these.
 yay_aur_build_root: /var/tmp
-yay_aur_build_ref: master
+yay_aur_build_user_for: "{{ yay_aur_build_user }}"   # who builds it
 yay_aur_build_pkgbuild_edits: []    # [{name, regexp, replace}]; each must change the PKGBUILD
 yay_aur_build_wrapper: []           # command that runs makepkg, e.g. nvm-exec
 yay_aur_build_makepkg_args: []
 yay_aur_build_environment: {}
 yay_aur_build_paths: []             # regular expressions: the only files the package may hold
+yay_aur_build_contents: {}          # {path: sha256}: files root runs or reads, whose content is known
 yay_aur_build_conflicts: []         # removed once the package is built, before it is installed
 yay_aur_build_pacman_args: ""
 # Where Arch's perl tools (pod2man) are; makepkg's builds need them.
@@ -55,3 +57,4 @@ yay_build_path: /usr/bin/core_perl:/usr/bin/vendor_perl:/usr/bin/site_perl
 
 # The checked copy of the package that is being installed.
 _yay_aur_build_copy: "{{ _yay_aur_build_checked.path }}/{{ _yay_aur_build_package.files[0].path | basename }}"
+_yay_aur_build_unpacked: "{{ _yay_aur_build_checked.path }}/unpacked"

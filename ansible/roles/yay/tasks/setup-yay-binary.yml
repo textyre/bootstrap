@@ -53,6 +53,9 @@
   vars:
     yay_aur_build_name: yay
     yay_aur_build_url: "{{ yay_source_url }}"
+    yay_aur_build_ref: "{{ yay_aur_ref }}"
+    # yay_builder_user runs yay and may run pacman as root, so no less trusted user builds it.
+    yay_aur_build_user_for: "{{ yay_builder_user }}"
     yay_aur_build_conflicts: "{{ yay_self_conflicts }}"
     yay_aur_build_paths: "{{ yay_self_paths }}"
   when: >-

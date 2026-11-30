@@ -15,12 +15,7 @@
   tags: ['aur', 'setup']
 
 - name: Create the AUR build user without sudo
-  ansible.builtin.user:
-    name: "{{ yay_aur_build_user }}"
-    system: true
-    create_home: true
-    shell: /usr/bin/nologin
-    comment: "AUR builds without sudo (managed by Ansible)"
+  ansible.builtin.include_tasks: aur-build-user.yml
   tags: ['aur', 'setup']
 
 - name: Allow aur_builder to run pacman without password

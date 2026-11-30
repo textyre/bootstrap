@@ -30,4 +30,4 @@ targets:
     ansible:
       target: bootstrap-target
       image: ghcr.io/textyre/bootstrap/control-plane:latest
-      playbook: playbooks/workstation.yml
+      playbook: playbooks/site.yml

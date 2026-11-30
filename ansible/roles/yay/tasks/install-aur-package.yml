@@ -9,6 +9,12 @@
     prefix: yay_checked_
   register: _yay_aur_build_checked
 
+- name: Create the directory the package is unpacked into
+  ansible.builtin.file:
+    path: "{{ _yay_aur_build_unpacked }}"
+    state: directory
+    mode: "0700"
+
 - name: Copy the package there
   ansible.builtin.copy:
     src: "{{ _yay_aur_build_package.files[0].path }}"
@@ -39,19 +45,22 @@
   changed_when: false
   failed_when: _yay_aur_build_info.rc != 0
 
+# Unpacked by the library pacman unpacks with. .. is refused before, so nothing lands elsewhere.
 - name: Assert that the package holds only what it may
   ansible.builtin.assert:
     that:
       - yay_aur_build_paths | length > 0
+      - _yay_dotdot | length == 0
       - _yay_unexpected | length == 0
       - _yay_special | length == 0
       - "('pkgname = ' ~ yay_aur_build_name) in _yay_aur_build_info.stdout_lines"
     fail_msg: >-
-      The built {{ yay_aur_build_name }} is not installed. Files outside yay_aur_build_paths, or an
-      install script: {{ _yay_unexpected | join(', ') }}. Setuid, setgid, not root's, or neither file,
-      directory nor link: {{ _yay_special | join(', ') }}.
+      The built {{ yay_aur_build_name }} is not installed. Paths with ..: {{ _yay_dotdot | join(', ') }}.
+      Files outside yay_aur_build_paths, or an install script: {{ _yay_unexpected | join(', ') }}.
+      Setuid, setgid, not root's, or neither file, directory nor link: {{ _yay_special | join(', ') }}.
     quiet: true
   vars:
+    _yay_dotdot: "{{ _yay_aur_build_names.stdout_lines | select('search', '(^|/)\\.\\.(/|$)') | list }}"
     # A directory's name ends with /; .BUILDINFO, .MTREE and .PKGINFO are data, .INSTALL is run as root.
     _yay_unexpected: >-
       {{ _yay_aur_build_names.stdout_lines | reject('search', '/$')
@@ -60,6 +69,50 @@
     _yay_special: >-
       {{ _yay_aur_build_entries.stdout_lines
          | reject('match', '[-dl][r-][w-][x-][r-][w-][x-][r-][w-][xt-]\s+[0-9]+\s+0\s+0\s') | list }}
+
+- name: Unpack the package there
+  ansible.builtin.command:
+    argv: [bsdtar, -xpf, "{{ _yay_aur_build_copy }}", --xattrs, --acls, -C, "{{ _yay_aur_build_unpacked }}"]
+  register: _yay_aur_build_unpack
+  changed_when: false
+  failed_when: _yay_aur_build_unpack.rc != 0
+
+# File capabilities and ACLs are extended attributes; a listing does not show them.
+- name: Read the extended attributes of it
+  ansible.builtin.command:
+    argv: [getfattr, --recursive, --physical, --no-dereference, --match=-, --absolute-names, "{{ _yay_aur_build_unpacked }}"]
+  register: _yay_aur_build_attributes
+  changed_when: false
+  failed_when: _yay_aur_build_attributes.rc != 0
+
+- name: Read the files whose content root relies on
+  ansible.builtin.stat:
+    path: "{{ _yay_aur_build_unpacked }}/{{ item.key }}"
+    checksum_algorithm: sha256
+  loop: "{{ yay_aur_build_contents | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: _yay_aur_build_files
+
+- name: Assert that nothing has extended attributes
+  ansible.builtin.assert:
+    that: _yay_aur_build_attributes.stdout | trim | length == 0
+    fail_msg: >-
+      The built {{ yay_aur_build_name }} is not installed. Extended attributes:
+      {{ _yay_aur_build_attributes.stdout }}
+    quiet: true
+
+- name: Assert that the files root relies on are the expected ones
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+      - item.stat.checksum == item.item.value
+    fail_msg: "The built {{ yay_aur_build_name }} is not installed. {{ item.item.key }} is not the expected file."
+    quiet: true
+  loop: "{{ _yay_aur_build_files.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
 
 # Only now that the replacement is built and checked.
 - name: Remove the packages it replaces
