@@ -8,7 +8,7 @@ packages_ubuntu_from_packages: >-
      + packages_editors
      + packages_docker | difference(['docker', 'python-requests'])
      + packages_xorg | difference(['xorg-apps', 'xorg-xinit', 'xorg-drivers'])
-     + packages_wm | difference(['dmenu'])
+     + packages_wm | difference(['dmenu', 'gtk4', 'gtk4-layer-shell', 'graphene'])   # ewwii's, built on Arch only
      + packages_filemanager
      + packages_network | difference(['networkmanager', 'network-manager-applet'])
      + packages_media

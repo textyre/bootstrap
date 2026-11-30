@@ -3,5 +3,7 @@ _nvm_supported_os: [Archlinux, Debian, RedHat, Void, Gentoo]
 nvm_node_version_pattern: '^v[0-9]+\.[0-9]+\.[0-9]+$'
 # A line of index.tab that names a release (not v27.0.0-alpha...); the newest comes first.
 nvm_node_release_pattern: '(?m)^(v[0-9]+\.[0-9]+\.[0-9]+)\t'
+# Libraries nodejs.org's Node needs that a minimal system may lack: vars/<os family>.yml.
+_nvm_node_libraries: []
 _nvm_passwd_home: 4   # the home directory's index in getent's passwd entry
 nvm_root_node_architectures: {x86_64: x64, aarch64: arm64}   # the kernel's name: nodejs.org's name
