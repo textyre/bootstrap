@@ -130,7 +130,7 @@ refuses a file outside `yay_aur_build_paths` (an install script is one), metadat
 file, control characters in a name, a directory that is neither
 inside them nor a parent of such a file, anything but files, directories and links, a hard link,
 setuid or setgid, write access for the group or others, another owner than root, extended attributes
-(file capabilities, ACLs), another package name, and content other than `yay_aur_build_contents`.
+(file capabilities, ACLs), another package name (as pacman reads it), and content other than `yay_aur_build_contents`.
 
 What stays open:
 

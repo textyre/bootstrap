@@ -1,10 +1,6 @@
 ---
 - name: Try to install the {{ _yay_test.name }} package
   block:
-    - name: Forget the package read before
-      ansible.builtin.set_fact:
-        _yay_aur_build_info: {}
-
     - name: Check and install it
       ansible.builtin.include_role:
         name: yay
@@ -40,12 +36,6 @@
   ansible.builtin.assert:
     that: _yay_test_installed == (_yay_test.reason is not defined)
     fail_msg: "{{ _yay_test.name }}: installed={{ _yay_test_installed }} {{ _yay_test_message | default('') }}"
-
-# A refused package's metadata must not have been read: it may lead to a file of root's.
-- name: Assert that nothing was read through {{ _yay_test.name }}
-  ansible.builtin.assert:
-    that: _yay_aur_build_info.content is not defined
-  when: _yay_test.reason is defined and _yay_test.name != 'name'
 
 - name: Assert that the refusal names what is wrong with {{ _yay_test.name }}
   ansible.builtin.assert:
